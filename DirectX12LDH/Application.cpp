@@ -3,43 +3,43 @@
 #include"PMDRenderer.h"
 #include"PMDActor.h"
 
-//ƒEƒBƒ“ƒhƒE’è”
+//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½è”
 const unsigned int window_width = 1280;
 const unsigned int window_height = 720;
 
-//–Ê“|‚¾‚¯‚Ç‘‚©‚È‚ ‚©‚ñ‚â‚Â
+//ï¿½Ê“|ï¿½ï¿½ï¿½ï¿½ï¿½Çï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 LRESULT WindowProcedure(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
-	if (msg == WM_DESTROY) {//ƒEƒBƒ“ƒhƒE‚ª”jŠü‚³‚ê‚½‚çŒÄ‚Î‚ê‚Ü‚·
-		PostQuitMessage(0);//OS‚É‘Î‚µ‚Äu‚à‚¤‚±‚ÌƒAƒvƒŠ‚ÍI‚í‚é‚ñ‚âv‚Æ“`‚¦‚é
+	if (msg == WM_DESTROY) {//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½ï¿½ï¿½jï¿½ï¿½ï¿½ï¿½ï¿½ê‚½ï¿½ï¿½Ä‚Î‚ï¿½Ü‚ï¿½
+		PostQuitMessage(0);//OSï¿½É‘Î‚ï¿½ï¿½Äuï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÌƒAï¿½vï¿½ï¿½ï¿½ÍIï¿½ï¿½ï¿½ï¿½ï¿½vï¿½Æ“`ï¿½ï¿½ï¿½ï¿½
 		return 0;
 	}
-	return DefWindowProc(hwnd, msg, wparam, lparam);//‹K’è‚Ìˆ—‚ğs‚¤
+	return DefWindowProc(hwnd, msg, wparam, lparam);//ï¿½Kï¿½ï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½sï¿½ï¿½
 }
 
 void 
 Application::CreateGameWindow(HWND &hwnd, WNDCLASSEX &windowClass) {
 	HINSTANCE hInst = GetModuleHandle(nullptr);
-	//ƒEƒBƒ“ƒhƒEƒNƒ‰ƒX¶¬•“o˜^
+	//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½Nï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½oï¿½^
 	windowClass.cbSize = sizeof(WNDCLASSEX);
-	windowClass.lpfnWndProc = (WNDPROC)WindowProcedure;//ƒR[ƒ‹ƒoƒbƒNŠÖ”‚Ìw’è
-	windowClass.lpszClassName = _T("DirectXTest");//ƒAƒvƒŠƒP[ƒVƒ‡ƒ“ƒNƒ‰ƒX–¼(“K“–‚Å‚¢‚¢‚Å‚·)
-	windowClass.hInstance = GetModuleHandle(0);//ƒnƒ“ƒhƒ‹‚Ìæ“¾
-	RegisterClassEx(&windowClass);//ƒAƒvƒŠƒP[ƒVƒ‡ƒ“ƒNƒ‰ƒX(‚±‚¤‚¢‚¤‚Ìì‚é‚©‚ç‚æ‚ë‚µ‚­‚Á‚ÄOS‚É—\‚·‚é)
+	windowClass.lpfnWndProc = (WNDPROC)WindowProcedure;//ï¿½Rï¿½[ï¿½ï¿½ï¿½oï¿½bï¿½Nï¿½Öï¿½ï¿½Ìwï¿½ï¿½
+	windowClass.lpszClassName = _T("DirectXTest");//ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½Xï¿½ï¿½(ï¿½Kï¿½ï¿½ï¿½Å‚ï¿½ï¿½ï¿½ï¿½Å‚ï¿½)
+	windowClass.hInstance = GetModuleHandle(0);//ï¿½nï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Ìæ“¾
+	RegisterClassEx(&windowClass);//ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½X(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìï¿½é‚©ï¿½ï¿½ï¿½ë‚µï¿½ï¿½ï¿½ï¿½ï¿½ï¿½OSï¿½É—\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
 
-	RECT wrc = { 0,0, window_width, window_height };//ƒEƒBƒ“ƒhƒEƒTƒCƒY‚ğŒˆ‚ß‚é
-	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, false);//ƒEƒBƒ“ƒhƒE‚ÌƒTƒCƒY‚Í‚¿‚å‚Á‚Æ–Ê“|‚È‚Ì‚ÅŠÖ”‚ğg‚Á‚Ä•â³‚·‚é
-	//ƒEƒBƒ“ƒhƒEƒIƒuƒWƒFƒNƒg‚Ì¶¬
-	hwnd = CreateWindow(windowClass.lpszClassName,//ƒNƒ‰ƒX–¼w’è
-		_T("DX12 ƒAƒjƒ[ƒVƒ‡ƒ“"),//ƒ^ƒCƒgƒ‹ƒo[‚Ì•¶š
-		WS_OVERLAPPEDWINDOW,//ƒ^ƒCƒgƒ‹ƒo[‚Æ‹«ŠEü‚ª‚ ‚éƒEƒBƒ“ƒhƒE‚Å‚·
-		CW_USEDEFAULT,//•\¦XÀ•W‚ÍOS‚É‚¨”C‚¹‚µ‚Ü‚·
-		CW_USEDEFAULT,//•\¦YÀ•W‚ÍOS‚É‚¨”C‚¹‚µ‚Ü‚·
-		wrc.right - wrc.left,//ƒEƒBƒ“ƒhƒE•
-		wrc.bottom - wrc.top,//ƒEƒBƒ“ƒhƒE‚
-		nullptr,//eƒEƒBƒ“ƒhƒEƒnƒ“ƒhƒ‹
-		nullptr,//ƒƒjƒ…[ƒnƒ“ƒhƒ‹
-		windowClass.hInstance,//ŒÄ‚Ño‚µƒAƒvƒŠƒP[ƒVƒ‡ƒ“ƒnƒ“ƒhƒ‹
-		nullptr);//’Ç‰Áƒpƒ‰ƒ[ƒ^
+	RECT wrc = { 0,0, window_width, window_height };//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½Tï¿½Cï¿½Yï¿½ï¿½ï¿½ï¿½ï¿½ß‚ï¿½
+	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, false);//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½ÌƒTï¿½Cï¿½Yï¿½Í‚ï¿½ï¿½ï¿½ï¿½ï¿½Æ–Ê“|ï¿½È‚Ì‚ÅŠÖï¿½ï¿½ï¿½ï¿½gï¿½ï¿½ï¿½Ä•â³ï¿½ï¿½ï¿½ï¿½
+	//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½Iï¿½uï¿½Wï¿½Fï¿½Nï¿½gï¿½Ìï¿½ï¿½ï¿½
+	hwnd = CreateWindow(windowClass.lpszClassName,//ï¿½Nï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½wï¿½ï¿½
+		_T("DX12ï¿½ï¿½ï¿½tï¿½@ï¿½Nï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½O"),//ï¿½^ï¿½Cï¿½gï¿½ï¿½ï¿½oï¿½[ï¿½Ì•ï¿½ï¿½ï¿½
+		WS_OVERLAPPEDWINDOW,//ï¿½^ï¿½Cï¿½gï¿½ï¿½ï¿½oï¿½[ï¿½Æ‹ï¿½ï¿½Eï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½Å‚ï¿½
+		CW_USEDEFAULT,//ï¿½\ï¿½ï¿½Xï¿½ï¿½ï¿½Wï¿½ï¿½OSï¿½É‚ï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½
+		CW_USEDEFAULT,//ï¿½\ï¿½ï¿½Yï¿½ï¿½ï¿½Wï¿½ï¿½OSï¿½É‚ï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½
+		wrc.right - wrc.left,//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½ï¿½
+		wrc.bottom - wrc.top,//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½ï¿½
+		nullptr,//ï¿½eï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½nï¿½ï¿½ï¿½hï¿½ï¿½
+		nullptr,//ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½nï¿½ï¿½ï¿½hï¿½ï¿½
+		windowClass.hInstance,//ï¿½Ä‚Ñoï¿½ï¿½ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½nï¿½ï¿½ï¿½hï¿½ï¿½
+		nullptr);//ï¿½Ç‰ï¿½ï¿½pï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½^
 
 }
 
@@ -55,7 +55,7 @@ Application::GetWindowSize()const {
 
 void 
 Application::Run() {
-	ShowWindow(_hwnd, SW_SHOW);//ƒEƒBƒ“ƒhƒE•\¦
+	ShowWindow(_hwnd, SW_SHOW);//ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½\ï¿½ï¿½
 	float angle = 0.0f;
 	MSG msg = {};
 	unsigned int frame = 0;
@@ -64,17 +64,17 @@ Application::Run() {
 			TranslateMessage(&msg);
 			DispatchMessage(&msg);
 		}
-		//‚à‚¤ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚ªI‚í‚é‚Á‚Ä‚Émessage‚ªWM_QUIT‚É‚È‚é
+		//ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½ï¿½ï¿½Äï¿½ï¿½ï¿½messageï¿½ï¿½WM_QUITï¿½É‚È‚ï¿½
 		if (msg.message == WM_QUIT) {
 			break;
 		}
 
-		//‘S‘Ì‚Ì•`‰æ€”õ
+		//ï¿½Sï¿½Ì‚Ì•`ï¿½æ€ï¿½ï¿½
 		_dx12->BeginDraw();
 
-		//PMD—p‚Ì•`‰æƒpƒCƒvƒ‰ƒCƒ“‚É‡‚í‚¹‚é
+		//PMDï¿½pï¿½Ì•`ï¿½ï¿½pï¿½Cï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Éï¿½ï¿½í‚¹ï¿½ï¿½
 		_dx12->CommandList()->SetPipelineState(_pmdRenderer->GetPipelineState());
-		//ƒ‹[ƒgƒVƒOƒlƒ`ƒƒ‚àPMD—p‚É‡‚í‚¹‚é
+		//ï¿½ï¿½ï¿½[ï¿½gï¿½Vï¿½Oï¿½lï¿½`ï¿½ï¿½ï¿½ï¿½PMDï¿½pï¿½Éï¿½ï¿½í‚¹ï¿½ï¿½
 		_dx12->CommandList()->SetGraphicsRootSignature(_pmdRenderer->GetRootSignature());
 
 		_dx12->CommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -86,7 +86,7 @@ Application::Run() {
 
 		_dx12->EndDraw();
 
-		//ƒtƒŠƒbƒv
+		//ï¿½tï¿½ï¿½ï¿½bï¿½v
 		_dx12->Swapchain()->Present(0, 0);
 	}
 }
@@ -96,11 +96,11 @@ Application::Init() {
 	auto result = CoInitializeEx(0, COINIT_MULTITHREADED);
 	CreateGameWindow(_hwnd, _windowClass);
 
-	//DirectX12ƒ‰ƒbƒp[¶¬•‰Šú‰»
+	//DirectX12ï¿½ï¿½ï¿½bï¿½pï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	_dx12.reset(new Dx12Wrapper(_hwnd));
 	_pmdRenderer.reset(new PMDRenderer(*_dx12));
-	_pmdActor.reset(new PMDActor("Model/‰‰¹ƒ~ƒN.pmd", *_pmdRenderer));
-	_pmdActor->LoadVMDFile("motion/swing2.vmd", "pose");
+	_pmdActor.reset(new PMDActor("Model/HatsuneMiku.pmd", *_pmdRenderer));
+	_pmdActor->LoadVMDFile("motion/squat.vmd", "pose");
 	_dx12->ExecuteCommand();
 	_pmdActor->PlayAnimation();
 	return true;
@@ -108,7 +108,7 @@ Application::Init() {
 
 void
 Application::Terminate() {
-	//‚à‚¤ƒNƒ‰ƒXg‚í‚ñ‚©‚ç“o˜^‰ğœ‚µ‚Ä‚â
+	//ï¿½ï¿½ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½Xï¿½gï¿½ï¿½ñ‚©‚ï¿½oï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½
 	UnregisterClass(_windowClass.lpszClassName, _windowClass.hInstance);
 }
 

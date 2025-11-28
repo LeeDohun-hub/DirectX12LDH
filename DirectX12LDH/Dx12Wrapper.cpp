@@ -1,6 +1,7 @@
-#include "Dx12Wrapper.h"
+ï»¿#include "Dx12Wrapper.h"
 #include<cassert>
 #include<d3dx12.h>
+#include<algorithm>
 #include"Application.h"
 
 #pragma comment(lib,"DirectXTex.lib")
@@ -13,43 +14,43 @@ using namespace std;
 using namespace DirectX;
 
 namespace {
-	///ƒ‚ƒfƒ‹‚ÌƒpƒX‚ÆƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX‚©‚ç‡¬ƒpƒX‚ğ“¾‚é
-	///@param modelPath ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚©‚çŒ©‚½pmdƒ‚ƒfƒ‹‚ÌƒpƒX
-	///@param texPath PMDƒ‚ƒfƒ‹‚©‚çŒ©‚½ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX
-	///@return ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚©‚çŒ©‚½ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX
+	///ï¿½ï¿½ï¿½fï¿½ï¿½ï¿½Ìƒpï¿½Xï¿½Æƒeï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½Xï¿½ï¿½ï¿½ç‡ï¿½ï¿½ï¿½pï¿½Xï¿½ğ“¾‚ï¿½
+	///@param modelPath ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½pmdï¿½ï¿½ï¿½fï¿½ï¿½ï¿½Ìƒpï¿½X
+	///@param texPath PMDï¿½ï¿½ï¿½fï¿½ï¿½ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½X
+	///@return ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½X
 	std::string GetTexturePathFromModelAndTexPath(const std::string& modelPath, const char* texPath) {
-		//ƒtƒ@ƒCƒ‹‚ÌƒtƒHƒ‹ƒ_‹æØ‚è‚Í\‚Æ/‚Ì“ñí—Ş‚ªg—p‚³‚ê‚é‰Â”\«‚ª‚ ‚è
-		//‚Æ‚à‚©‚­––”ö‚Ì\‚©/‚ğ“¾‚ç‚ê‚ê‚Î‚¢‚¢‚Ì‚ÅA‘o•û‚Ìrfind‚ğ‚Æ‚è”äŠr‚·‚é
-		//intŒ^‚É‘ã“ü‚µ‚Ä‚¢‚é‚Ì‚ÍŒ©‚Â‚©‚ç‚È‚©‚Á‚½ê‡‚Írfind‚ªepos(-1¨0xffffffff)‚ğ•Ô‚·‚½‚ß
+		//ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½Ìƒtï¿½Hï¿½ï¿½ï¿½_ï¿½ï¿½Ø‚ï¿½ï¿½\ï¿½ï¿½/ï¿½Ì“ï¿½ï¿½Ş‚ï¿½ï¿½gï¿½pï¿½ï¿½ï¿½ï¿½ï¿½Â”\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		//ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½ï¿½/ï¿½ğ“¾‚ï¿½ï¿½ï¿½Î‚ï¿½ï¿½ï¿½ï¿½Ì‚ÅAï¿½oï¿½ï¿½ï¿½ï¿½rfindï¿½ï¿½ï¿½Æ‚ï¿½ï¿½rï¿½ï¿½ï¿½ï¿½
+		//intï¿½^ï¿½É‘ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Ì‚ÍŒï¿½ï¿½Â‚ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½ï¿½rfindï¿½ï¿½epos(-1ï¿½ï¿½0xffffffff)ï¿½ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½ï¿½
 		int pathIndex1 = modelPath.rfind('/');
 		int pathIndex2 = modelPath.rfind('\\');
-		auto pathIndex = max(pathIndex1, pathIndex2);
+		auto pathIndex = pathIndex1 > pathIndex2 ? pathIndex1 : pathIndex2;
 		auto folderPath = modelPath.substr(0, pathIndex + 1);
 		return folderPath + texPath;
 	}
 
-	///ƒtƒ@ƒCƒ‹–¼‚©‚çŠg’£q‚ğæ“¾‚·‚é
-	///@param path ‘ÎÛ‚ÌƒpƒX•¶š—ñ
-	///@return Šg’£q
+	///ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½gï¿½ï¿½ï¿½qï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½
+	///@param path ï¿½ÎÛ‚Ìƒpï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@return ï¿½gï¿½ï¿½ï¿½q
 	string
 		GetExtension(const std::string& path) {
 		int idx = path.rfind('.');
 		return path.substr(idx + 1, path.length() - idx - 1);
 	}
 
-	///ƒtƒ@ƒCƒ‹–¼‚©‚çŠg’£q‚ğæ“¾‚·‚é(ƒƒCƒh•¶š”Å)
-	///@param path ‘ÎÛ‚ÌƒpƒX•¶š—ñ
-	///@return Šg’£q
+	///ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½gï¿½ï¿½ï¿½qï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½Cï¿½hï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
+	///@param path ï¿½ÎÛ‚Ìƒpï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@return ï¿½gï¿½ï¿½ï¿½q
 	wstring
 		GetExtension(const std::wstring& path) {
 		int idx = path.rfind(L'.');
 		return path.substr(idx + 1, path.length() - idx - 1);
 	}
 
-	///ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX‚ğƒZƒpƒŒ[ƒ^•¶š‚Å•ª—£‚·‚é
-	///@param path ‘ÎÛ‚ÌƒpƒX•¶š—ñ
-	///@param splitter ‹æØ‚è•¶š
-	///@return •ª—£‘OŒã‚Ì•¶š—ñƒyƒA
+	///ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½Xï¿½ï¿½ï¿½Zï¿½pï¿½ï¿½ï¿½[ï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½Å•ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@param path ï¿½ÎÛ‚Ìƒpï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@param splitter ï¿½ï¿½Ø‚è•¶ï¿½ï¿½
+	///@return ï¿½ï¿½ï¿½ï¿½ï¿½Oï¿½ï¿½Ì•ï¿½ï¿½ï¿½ï¿½ï¿½yï¿½A
 	pair<string, string>
 		SplitFileName(const std::string& path, const char splitter = '*') {
 		int idx = path.find(splitter);
@@ -59,28 +60,28 @@ namespace {
 		return ret;
 	}
 
-	///string(ƒ}ƒ‹ƒ`ƒoƒCƒg•¶š—ñ)‚©‚çwstring(ƒƒCƒh•¶š—ñ)‚ğ“¾‚é
-	///@param str ƒ}ƒ‹ƒ`ƒoƒCƒg•¶š—ñ
-	///@return •ÏŠ·‚³‚ê‚½ƒƒCƒh•¶š—ñ
+	///string(ï¿½}ï¿½ï¿½ï¿½`ï¿½oï¿½Cï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)ï¿½ï¿½ï¿½ï¿½wstring(ï¿½ï¿½ï¿½Cï¿½hï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)ï¿½ğ“¾‚ï¿½
+	///@param str ï¿½}ï¿½ï¿½ï¿½`ï¿½oï¿½Cï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@return ï¿½ÏŠï¿½ï¿½ï¿½ï¿½ê‚½ï¿½ï¿½ï¿½Cï¿½hï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	std::wstring
 		GetWideStringFromString(const std::string& str) {
-		//ŒÄ‚Ño‚µ1‰ñ–Ú(•¶š—ñ”‚ğ“¾‚é)
+		//ï¿½Ä‚Ñoï¿½ï¿½1ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ñ”‚ğ“¾‚ï¿½)
 		auto num1 = MultiByteToWideChar(CP_ACP,
 			MB_PRECOMPOSED | MB_ERR_INVALID_CHARS,
 			str.c_str(), -1, nullptr, 0);
 
-		std::wstring wstr;//string‚Ìwchar_t”Å
-		wstr.resize(num1);//“¾‚ç‚ê‚½•¶š—ñ”‚ÅƒŠƒTƒCƒY
+		std::wstring wstr;//stringï¿½ï¿½wchar_tï¿½ï¿½
+		wstr.resize(num1);//ï¿½ï¿½ï¿½ï¿½ê‚½ï¿½ï¿½ï¿½ï¿½ï¿½ñ”‚Åƒï¿½ï¿½Tï¿½Cï¿½Y
 
-		//ŒÄ‚Ño‚µ2‰ñ–Ú(Šm•ÛÏ‚İ‚Ìwstr‚É•ÏŠ·•¶š—ñ‚ğƒRƒs[)
+		//ï¿½Ä‚Ñoï¿½ï¿½2ï¿½ï¿½ï¿½(ï¿½mï¿½ÛÏ‚İ‚ï¿½wstrï¿½É•ÏŠï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Rï¿½sï¿½[)
 		auto num2 = MultiByteToWideChar(CP_ACP,
 			MB_PRECOMPOSED | MB_ERR_INVALID_CHARS,
 			str.c_str(), -1, &wstr[0], num1);
 
-		assert(num1 == num2);//ˆê‰ƒ`ƒFƒbƒN
+		assert(num1 == num2);//ï¿½ê‰ï¿½`ï¿½Fï¿½bï¿½N
 		return wstr;
 	}
-	///ƒfƒoƒbƒOƒŒƒCƒ„[‚ğ—LŒø‚É‚·‚é
+	///ï¿½fï¿½oï¿½bï¿½Oï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½[ï¿½ï¿½Lï¿½ï¿½ï¿½É‚ï¿½ï¿½ï¿½
 	void EnableDebugLayer() {
 		ComPtr<ID3D12Debug> debugLayer = nullptr;
 		auto result = D3D12GetDebugInterface(IID_PPV_ARGS(&debugLayer));
@@ -89,14 +90,14 @@ namespace {
 }
 Dx12Wrapper::Dx12Wrapper(HWND hwnd){
 #ifdef _DEBUG
-	//ƒfƒoƒbƒOƒŒƒCƒ„[‚ğƒIƒ“‚É
+	//ï¿½fï¿½oï¿½bï¿½Oï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½ï¿½
 	EnableDebugLayer();
 #endif
 
 	auto& app=Application::Instance();
 	_winSize = app.GetWindowSize();
 
-	//DirectX12ŠÖ˜A‰Šú‰»
+	//DirectX12ï¿½Ö˜Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	if (FAILED(InitializeDXGIDevice())) {
 		assert(0);
 		return;
@@ -119,18 +120,18 @@ Dx12Wrapper::Dx12Wrapper(HWND hwnd){
 		return;
 	}
 
-	//ƒeƒNƒXƒ`ƒƒƒ[ƒ_[ŠÖ˜A‰Šú‰»
+	//ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½_ï¿½[ï¿½Ö˜Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	CreateTextureLoaderTable();
 
 
 
-	//[“xƒoƒbƒtƒ@ì¬
+	//ï¿½[ï¿½xï¿½oï¿½bï¿½tï¿½@ï¿½ì¬
 	if (FAILED(CreateDepthStencilView())) {
 		assert(0);
 		return ;
 	}
 
-	//ƒtƒFƒ“ƒX‚Ìì¬
+	//ï¿½tï¿½Fï¿½ï¿½ï¿½Xï¿½Ìì¬
 	if (FAILED(_dev->CreateFence(_fenceVal, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(_fence.ReleaseAndGetAddressOf())))) {
 		assert(0);
 		return ;
@@ -142,8 +143,8 @@ HRESULT
 Dx12Wrapper::CreateDepthStencilView() {
 	DXGI_SWAP_CHAIN_DESC1 desc = {};
 	auto result = _swapchain->GetDesc1(&desc);
-	//[“xƒoƒbƒtƒ@ì¬
-	//[“xƒoƒbƒtƒ@‚Ìd—l
+	//ï¿½[ï¿½xï¿½oï¿½bï¿½tï¿½@ï¿½ì¬
+	//ï¿½[ï¿½xï¿½oï¿½bï¿½tï¿½@ï¿½Ìdï¿½l
 	//auto depthResDesc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT_D32_FLOAT,
 	//	desc.Width, desc.Height,
 	//	1, 0, 1, 0,
@@ -163,7 +164,7 @@ Dx12Wrapper::CreateDepthStencilView() {
 	resdesc.MipLevels = 1;
 	resdesc.Alignment = 0;
 
-	//ƒfƒvƒX—pƒq[ƒvƒvƒƒpƒeƒB
+	//ï¿½fï¿½vï¿½Xï¿½pï¿½qï¿½[ï¿½vï¿½vï¿½ï¿½ï¿½pï¿½eï¿½B
 	auto depthHeapProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
 
 	CD3DX12_CLEAR_VALUE depthClearValue(DXGI_FORMAT_D32_FLOAT, 1.0f, 0);
@@ -172,28 +173,28 @@ Dx12Wrapper::CreateDepthStencilView() {
 		&depthHeapProp,
 		D3D12_HEAP_FLAG_NONE,
 		&resdesc,
-		D3D12_RESOURCE_STATE_DEPTH_WRITE, //ƒfƒvƒX‘‚«‚İ‚Ég—p
+		D3D12_RESOURCE_STATE_DEPTH_WRITE, //ï¿½fï¿½vï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½İ‚Égï¿½p
 		&depthClearValue,
 		IID_PPV_ARGS(_depthBuffer.ReleaseAndGetAddressOf()));
 	if (FAILED(result)) {
-		//ƒGƒ‰[ˆ—
+		//ï¿½Gï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½
 		return result;
 	}
 
-	//[“x‚Ì‚½‚ß‚ÌƒfƒXƒNƒŠƒvƒ^ƒq[ƒvì¬
-	D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};//[“x‚Ég‚¤‚æ‚Æ‚¢‚¤–‚ª‚í‚©‚ê‚Î‚¢‚¢
-	dsvHeapDesc.NumDescriptors = 1;//[“xƒrƒ…[1‚Â‚Ì‚İ
-	dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;//ƒfƒvƒXƒXƒeƒ“ƒVƒ‹ƒrƒ…[‚Æ‚µ‚Äg‚¤
+	//ï¿½[ï¿½xï¿½Ì‚ï¿½ï¿½ß‚Ìƒfï¿½Xï¿½Nï¿½ï¿½ï¿½vï¿½^ï¿½qï¿½[ï¿½vï¿½ì¬
+	D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};//ï¿½[ï¿½xï¿½Égï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½í‚©ï¿½ï¿½Î‚ï¿½ï¿½ï¿½
+	dsvHeapDesc.NumDescriptors = 1;//ï¿½[ï¿½xï¿½rï¿½ï¿½ï¿½[1ï¿½Â‚Ì‚ï¿½
+	dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;//ï¿½fï¿½vï¿½Xï¿½Xï¿½eï¿½ï¿½ï¿½Vï¿½ï¿½ï¿½rï¿½ï¿½ï¿½[ï¿½Æ‚ï¿½ï¿½Ägï¿½ï¿½
 	dsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
 
 
 	result = _dev->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(_dsvHeap.ReleaseAndGetAddressOf()));
 
-	//[“xƒrƒ…[ì¬
+	//ï¿½[ï¿½xï¿½rï¿½ï¿½ï¿½[ï¿½ì¬
 	D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
-	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;//ƒfƒvƒX’l‚É32bitg—p
-	dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;//2DƒeƒNƒXƒ`ƒƒ
-	dsvDesc.Flags = D3D12_DSV_FLAG_NONE;//ƒtƒ‰ƒO‚Í“Á‚É‚È‚µ
+	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;//ï¿½fï¿½vï¿½Xï¿½lï¿½ï¿½32bitï¿½gï¿½p
+	dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;//2Dï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½
+	dsvDesc.Flags = D3D12_DSV_FLAG_NONE;//ï¿½tï¿½ï¿½ï¿½Oï¿½Í“ï¿½ï¿½É‚È‚ï¿½
 	_dev->CreateDepthStencilView(_depthBuffer.Get(), &dsvDesc, _dsvHeap->GetCPUDescriptorHandleForHeapStart());
 }
 
@@ -207,8 +208,8 @@ ComPtr<ID3D12Resource>
 Dx12Wrapper::GetTextureByPath(const char* texpath) {
 	auto it = _textureTable.find(texpath);
 	if (it != _textureTable.end()) {
-		//ƒe[ƒuƒ‹‚É“à‚É‚ ‚Á‚½‚çƒ[ƒh‚·‚é‚Ì‚Å‚Í‚È‚­ƒ}ƒbƒv“à‚Ì
-		//ƒŠƒ\[ƒX‚ğ•Ô‚·
+		//ï¿½eï¿½[ï¿½uï¿½ï¿½ï¿½É“ï¿½ï¿½É‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½çƒï¿½[ï¿½hï¿½ï¿½ï¿½ï¿½Ì‚Å‚Í‚È‚ï¿½ï¿½}ï¿½bï¿½vï¿½ï¿½ï¿½ï¿½
+		//ï¿½ï¿½ï¿½\ï¿½[ï¿½Xï¿½ï¿½Ô‚ï¿½
 		return _textureTable[texpath];
 	}
 	else {
@@ -217,7 +218,7 @@ Dx12Wrapper::GetTextureByPath(const char* texpath) {
 
 }
 
-//ƒeƒNƒXƒ`ƒƒƒ[ƒ_ƒe[ƒuƒ‹‚Ìì¬
+//ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½_ï¿½eï¿½[ï¿½uï¿½ï¿½ï¿½Ìì¬
 void 
 Dx12Wrapper::CreateTextureLoaderTable() {
 	_loadLambdaTable["sph"] = _loadLambdaTable["spa"] = _loadLambdaTable["bmp"] = _loadLambdaTable["png"] = _loadLambdaTable["jpg"] = [](const wstring& path, TexMetadata* meta, ScratchImage& img)->HRESULT {
@@ -232,31 +233,31 @@ Dx12Wrapper::CreateTextureLoaderTable() {
 		return LoadFromDDSFile(path.c_str(), DDS_FLAGS_NONE, meta, img);
 	};
 }
-//ƒeƒNƒXƒ`ƒƒ–¼‚©‚çƒeƒNƒXƒ`ƒƒƒoƒbƒtƒ@ì¬A’†g‚ğƒRƒs[
+//ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½oï¿½bï¿½tï¿½@ï¿½ì¬ï¿½Aï¿½ï¿½ï¿½gï¿½ï¿½ï¿½Rï¿½sï¿½[
 ID3D12Resource* 
 Dx12Wrapper::CreateTextureFromFile(const char* texpath) {
 	string texPath = texpath;
-	//ƒeƒNƒXƒ`ƒƒ‚Ìƒ[ƒh
+	//ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½h
 	TexMetadata metadata = {};
 	ScratchImage scratchImg = {};
-	auto wtexpath = GetWideStringFromString(texPath);//ƒeƒNƒXƒ`ƒƒ‚Ìƒtƒ@ƒCƒ‹ƒpƒX
-	auto ext = GetExtension(texPath);//Šg’£q‚ğæ“¾
+	auto wtexpath = GetWideStringFromString(texPath);//ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒtï¿½@ï¿½Cï¿½ï¿½ï¿½pï¿½X
+	auto ext = GetExtension(texPath);//ï¿½gï¿½ï¿½ï¿½qï¿½ï¿½ï¿½æ“¾
 	auto result = _loadLambdaTable[ext](wtexpath,
 		&metadata,
 		scratchImg);
 	if (FAILED(result)) {
 		return nullptr;
 	}
-	auto img = scratchImg.GetImage(0, 0, 0);//¶ƒf[ƒ^’Šo
+	auto img = scratchImg.GetImage(0, 0, 0);//ï¿½ï¿½ï¿½fï¿½[ï¿½^ï¿½ï¿½ï¿½o
 
-	//WriteToSubresource‚Å“]‘—‚·‚é—p‚Ìƒq[ƒvİ’è
+	//WriteToSubresourceï¿½Å“]ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½pï¿½Ìƒqï¿½[ï¿½vï¿½İ’ï¿½
 	auto texHeapProp = CD3DX12_HEAP_PROPERTIES(D3D12_CPU_PAGE_PROPERTY_WRITE_BACK, D3D12_MEMORY_POOL_L0);
 	auto resDesc = CD3DX12_RESOURCE_DESC::Tex2D(metadata.format, metadata.width, metadata.height, metadata.arraySize, metadata.mipLevels);
 
 	ID3D12Resource* texbuff = nullptr;
 	result = _dev->CreateCommittedResource(
 		&texHeapProp,
-		D3D12_HEAP_FLAG_NONE,//“Á‚Éw’è‚È‚µ
+		D3D12_HEAP_FLAG_NONE,//ï¿½ï¿½ï¿½Éwï¿½ï¿½È‚ï¿½
 		&resDesc,
 		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
 		nullptr,
@@ -267,10 +268,10 @@ Dx12Wrapper::CreateTextureFromFile(const char* texpath) {
 		return nullptr;
 	}
 	result = texbuff->WriteToSubresource(0,
-		nullptr,//‘S—Ìˆæ‚ÖƒRƒs[
-		img->pixels,//Œ³ƒf[ƒ^ƒAƒhƒŒƒX
-		img->rowPitch,//1ƒ‰ƒCƒ“ƒTƒCƒY
-		img->slicePitch//‘SƒTƒCƒY
+		nullptr,//ï¿½Sï¿½Ìˆï¿½ÖƒRï¿½sï¿½[
+		img->pixels,//ï¿½ï¿½ï¿½fï¿½[ï¿½^ï¿½Aï¿½hï¿½ï¿½ï¿½X
+		img->rowPitch,//1ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Tï¿½Cï¿½Y
+		img->slicePitch//ï¿½Sï¿½Tï¿½Cï¿½Y
 	);
 	if (FAILED(result)) {
 		return nullptr;
@@ -284,8 +285,8 @@ Dx12Wrapper::InitializeDXGIDevice() {
 	UINT flagsDXGI = 0;
 	flagsDXGI |= DXGI_CREATE_FACTORY_DEBUG;
 	auto result = CreateDXGIFactory2(flagsDXGI, IID_PPV_ARGS(_dxgiFactory.ReleaseAndGetAddressOf()));
-	//DirectX12‚Ü‚í‚è‰Šú‰»
-	//ƒtƒB[ƒ`ƒƒƒŒƒxƒ‹—ñ‹“
+	//DirectX12ï¿½Ü‚ï¿½è‰ï¿½ï¿½ï¿½ï¿½
+	//ï¿½tï¿½Bï¿½[ï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½xï¿½ï¿½ï¿½ï¿½
 	D3D_FEATURE_LEVEL levels[] = {
 		D3D_FEATURE_LEVEL_12_1,
 		D3D_FEATURE_LEVEL_12_0,
@@ -310,7 +311,7 @@ Dx12Wrapper::InitializeDXGIDevice() {
 		}
 	}
 	result = S_FALSE;
-	//Direct3DƒfƒoƒCƒX‚Ì‰Šú‰»
+	//Direct3Dï¿½fï¿½oï¿½Cï¿½Xï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½
 	D3D_FEATURE_LEVEL featureLevel;
 	for (auto l : levels) {
 		if (SUCCEEDED(D3D12CreateDevice(tmpAdapter, l, IID_PPV_ARGS(_dev.ReleaseAndGetAddressOf())))) {
@@ -322,7 +323,7 @@ Dx12Wrapper::InitializeDXGIDevice() {
 	return result;
 }
 
-///ƒXƒƒbƒvƒ`ƒFƒCƒ“¶¬ŠÖ”
+///ï¿½Xï¿½ï¿½ï¿½bï¿½vï¿½`ï¿½Fï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öï¿½
 HRESULT
 Dx12Wrapper::CreateSwapChain(const HWND& hwnd) {
 	RECT rc = {};
@@ -354,7 +355,7 @@ Dx12Wrapper::CreateSwapChain(const HWND& hwnd) {
 	return result;
 }
 
-//ƒRƒ}ƒ“ƒh‚Ü‚í‚è‰Šú‰»
+//ï¿½Rï¿½}ï¿½ï¿½ï¿½hï¿½Ü‚ï¿½è‰ï¿½ï¿½ï¿½ï¿½
 HRESULT 
 Dx12Wrapper::InitializeCommand() {
 	auto result = _dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(_cmdAllocator.ReleaseAndGetAddressOf()));
@@ -369,16 +370,16 @@ Dx12Wrapper::InitializeCommand() {
 	}
 
 	D3D12_COMMAND_QUEUE_DESC cmdQueueDesc = {};
-	cmdQueueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;//ƒ^ƒCƒ€ƒAƒEƒg‚È‚µ
+	cmdQueueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;//ï¿½^ï¿½Cï¿½ï¿½ï¿½Aï¿½Eï¿½gï¿½È‚ï¿½
 	cmdQueueDesc.NodeMask = 0;
-	cmdQueueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;//ƒvƒ‰ƒCƒIƒŠƒeƒB“Á‚Éw’è‚È‚µ
-	cmdQueueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;//‚±‚±‚ÍƒRƒ}ƒ“ƒhƒŠƒXƒg‚Æ‡‚í‚¹‚Ä‚­‚¾‚³‚¢
-	result = _dev->CreateCommandQueue(&cmdQueueDesc, IID_PPV_ARGS(_cmdQueue.ReleaseAndGetAddressOf()));//ƒRƒ}ƒ“ƒhƒLƒ…[¶¬
+	cmdQueueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;//ï¿½vï¿½ï¿½ï¿½Cï¿½Iï¿½ï¿½ï¿½eï¿½Bï¿½ï¿½ï¿½Éwï¿½ï¿½È‚ï¿½
+	cmdQueueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;//ï¿½ï¿½ï¿½ï¿½ï¿½ÍƒRï¿½}ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Xï¿½gï¿½Æï¿½ï¿½í‚¹ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	result = _dev->CreateCommandQueue(&cmdQueueDesc, IID_PPV_ARGS(_cmdQueue.ReleaseAndGetAddressOf()));//ï¿½Rï¿½}ï¿½ï¿½ï¿½hï¿½Lï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½
 	assert(SUCCEEDED(result));
 	return result;
 }
 
-//ƒrƒ…[ƒvƒƒWƒFƒNƒVƒ‡ƒ“—pƒrƒ…[‚Ì¶¬
+//ï¿½rï¿½ï¿½ï¿½[ï¿½vï¿½ï¿½ï¿½Wï¿½Fï¿½Nï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½pï¿½rï¿½ï¿½ï¿½[ï¿½Ìï¿½ï¿½ï¿½
 HRESULT 
 Dx12Wrapper::CreateSceneView(){
 	DXGI_SWAP_CHAIN_DESC1 desc = {};
@@ -386,7 +387,7 @@ Dx12Wrapper::CreateSceneView(){
 
 	auto heapProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
 	auto resDesc = CD3DX12_RESOURCE_DESC::Buffer((sizeof(SceneData) + 0xff) & ~0xff);
-	//’è”ƒoƒbƒtƒ@ì¬
+	//ï¿½è”ï¿½oï¿½bï¿½tï¿½@ï¿½ì¬
 	result = _dev->CreateCommittedResource(
 		&heapProp,
 		D3D12_HEAP_FLAG_NONE,
@@ -401,34 +402,34 @@ Dx12Wrapper::CreateSceneView(){
 		return result;
 	}
 
-	_mappedSceneData = nullptr;//ƒ}ƒbƒvæ‚ğ¦‚·ƒ|ƒCƒ“ƒ^
-	result = _sceneConstBuff->Map(0, nullptr, (void**)&_mappedSceneData);//ƒ}ƒbƒv
+	_mappedSceneData = nullptr;//ï¿½}ï¿½bï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½|ï¿½Cï¿½ï¿½ï¿½^
+	result = _sceneConstBuff->Map(0, nullptr, (void**)&_mappedSceneData);//ï¿½}ï¿½bï¿½v
 	
 	XMFLOAT3 eye(0, 15, -30);
 	XMFLOAT3 target(0, 10, 0);
 	XMFLOAT3 up(0, 1, 0);
 	_mappedSceneData->view = XMMatrixLookAtLH(XMLoadFloat3(&eye), XMLoadFloat3(&target), XMLoadFloat3(&up));
-	_mappedSceneData->proj = XMMatrixPerspectiveFovLH(XM_PIDIV4,//‰æŠp‚Í45‹
-		static_cast<float>(desc.Width) / static_cast<float>(desc.Height),//ƒAƒX”ä
-		0.1f,//‹ß‚¢•û
-		1000.0f//‰“‚¢•û
+	_mappedSceneData->proj = XMMatrixPerspectiveFovLH(XM_PIDIV4,//ï¿½ï¿½pï¿½ï¿½45ï¿½ï¿½
+		static_cast<float>(desc.Width) / static_cast<float>(desc.Height),//ï¿½Aï¿½Xï¿½ï¿½
+		0.1f,//ï¿½ß‚ï¿½ï¿½ï¿½
+		1000.0f//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	);						
 	_mappedSceneData->eye = eye;
 	
 	D3D12_DESCRIPTOR_HEAP_DESC descHeapDesc = {};
-	descHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;//ƒVƒF[ƒ_‚©‚çŒ©‚¦‚é‚æ‚¤‚É
-	descHeapDesc.NodeMask = 0;//ƒ}ƒXƒN‚Í0
+	descHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;//ï¿½Vï¿½Fï¿½[ï¿½_ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½ï¿½ï¿½æ‚¤ï¿½ï¿½
+	descHeapDesc.NodeMask = 0;//ï¿½}ï¿½Xï¿½Nï¿½ï¿½0
 	descHeapDesc.NumDescriptors = 1;//
-	descHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;//ƒfƒXƒNƒŠƒvƒ^ƒq[ƒví•Ê
-	result = _dev->CreateDescriptorHeap(&descHeapDesc, IID_PPV_ARGS(_sceneDescHeap.ReleaseAndGetAddressOf()));//¶¬
+	descHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;//ï¿½fï¿½Xï¿½Nï¿½ï¿½ï¿½vï¿½^ï¿½qï¿½[ï¿½vï¿½ï¿½ï¿½
+	result = _dev->CreateDescriptorHeap(&descHeapDesc, IID_PPV_ARGS(_sceneDescHeap.ReleaseAndGetAddressOf()));//ï¿½ï¿½ï¿½ï¿½
 
-	////ƒfƒXƒNƒŠƒvƒ^‚Ìæ“ªƒnƒ“ƒhƒ‹‚ğæ“¾‚µ‚Ä‚¨‚­
+	////ï¿½fï¿½Xï¿½Nï¿½ï¿½ï¿½vï¿½^ï¿½Ìæ“ªï¿½nï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½
 	auto heapHandle = _sceneDescHeap->GetCPUDescriptorHandleForHeapStart();
 	
 	D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc = {};
 	cbvDesc.BufferLocation = _sceneConstBuff->GetGPUVirtualAddress();
 	cbvDesc.SizeInBytes = _sceneConstBuff->GetDesc().Width;
-	//’è”ƒoƒbƒtƒ@ƒrƒ…[‚Ìì¬
+	//ï¿½è”ï¿½oï¿½bï¿½tï¿½@ï¿½rï¿½ï¿½ï¿½[ï¿½Ìì¬
 	_dev->CreateConstantBufferView(&cbvDesc, heapHandle);
 	return result;
 
@@ -440,10 +441,10 @@ Dx12Wrapper::CreateFinalRenderTargets() {
 	auto result = _swapchain->GetDesc1(&desc);
 
 	D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
-	heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;//ƒŒƒ“ƒ_[ƒ^[ƒQƒbƒgƒrƒ…[‚È‚Ì‚Å“–‘RRTV
+	heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;//ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½[ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½rï¿½ï¿½ï¿½[ï¿½È‚Ì‚Å“ï¿½ï¿½RRTV
 	heapDesc.NodeMask = 0;
-	heapDesc.NumDescriptors = 2;//•\— ‚Ì‚Q‚Â
-	heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;//“Á‚Éw’è‚È‚µ
+	heapDesc.NumDescriptors = 2;//ï¿½\ï¿½ï¿½ï¿½Ì‚Qï¿½ï¿½
+	heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;//ï¿½ï¿½ï¿½Éwï¿½ï¿½È‚ï¿½
 
 	result = _dev->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(_rtvHeaps.ReleaseAndGetAddressOf()));
 	if (FAILED(result)) {
@@ -456,7 +457,7 @@ Dx12Wrapper::CreateFinalRenderTargets() {
 
 	D3D12_CPU_DESCRIPTOR_HANDLE handle = _rtvHeaps->GetCPUDescriptorHandleForHeapStart();
 
-	//SRGBƒŒƒ“ƒ_[ƒ^[ƒQƒbƒgƒrƒ…[İ’è
+	//SRGBï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½[ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½rï¿½ï¿½ï¿½[ï¿½İ’ï¿½
 	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = {};
 	rtvDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 	rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
@@ -489,29 +490,29 @@ Dx12Wrapper::Update() {
 
 void
 Dx12Wrapper::BeginDraw() {
-	//DirectXˆ—
-	//ƒoƒbƒNƒoƒbƒtƒ@‚ÌƒCƒ“ƒfƒbƒNƒX‚ğæ“¾
+	//DirectXï¿½ï¿½ï¿½ï¿½
+	//ï¿½oï¿½bï¿½Nï¿½oï¿½bï¿½tï¿½@ï¿½ÌƒCï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½ï¿½ï¿½æ“¾
 	auto bbIdx = _swapchain->GetCurrentBackBufferIndex();
 	auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(_backBuffers[bbIdx],
 		D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
 	_cmdList->ResourceBarrier(1, &barrier);
 
-	//ƒŒƒ“ƒ_[ƒ^[ƒQƒbƒg‚ğw’è
+	//ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½[ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½ï¿½ï¿½wï¿½ï¿½
 	auto rtvH = _rtvHeaps->GetCPUDescriptorHandleForHeapStart();
 	rtvH.ptr += bbIdx * _dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
-	//[“x‚ğw’è
+	//ï¿½[ï¿½xï¿½ï¿½ï¿½wï¿½ï¿½
 	auto dsvH = _dsvHeap->GetCPUDescriptorHandleForHeapStart();
 	_cmdList->OMSetRenderTargets(1, &rtvH, false, &dsvH);
 	_cmdList->ClearDepthStencilView(dsvH, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
 
-	//‰æ–ÊƒNƒŠƒA
-	float clearColor[] = { 0.5f,0.5f,0.5f,1.0f };//”’F
+	//ï¿½ï¿½ÊƒNï¿½ï¿½ï¿½A
+	float clearColor[] = { 0.5f,0.5f,0.5f,1.0f };//ï¿½ï¿½ï¿½F
 	_cmdList->ClearRenderTargetView(rtvH, clearColor, 0, nullptr);
 
-	//ƒrƒ…[ƒ|[ƒgAƒVƒU[‹éŒ`‚ÌƒZƒbƒg
+	//ï¿½rï¿½ï¿½ï¿½[ï¿½|ï¿½[ï¿½gï¿½Aï¿½Vï¿½Uï¿½[ï¿½ï¿½`ï¿½ÌƒZï¿½bï¿½g
 	_cmdList->RSSetViewports(1, _viewport.get());
 	_cmdList->RSSetScissorRects(1, _scissorrect.get());
 
@@ -520,7 +521,7 @@ Dx12Wrapper::BeginDraw() {
 
 void 
 Dx12Wrapper::SetScene() {
-	//Œ»İ‚ÌƒV[ƒ“(ƒrƒ…[ƒvƒƒWƒFƒNƒVƒ‡ƒ“)‚ğƒZƒbƒg
+	//ï¿½ï¿½ï¿½İ‚ÌƒVï¿½[ï¿½ï¿½(ï¿½rï¿½ï¿½ï¿½[ï¿½vï¿½ï¿½ï¿½Wï¿½Fï¿½Nï¿½Vï¿½ï¿½ï¿½ï¿½)ï¿½ï¿½ï¿½Zï¿½bï¿½g
 	ID3D12DescriptorHeap* sceneheaps[] = { _sceneDescHeap.Get() };
 	_cmdList->SetDescriptorHeaps(1, sceneheaps);
 	_cmdList->SetGraphicsRootDescriptorTable(0, _sceneDescHeap->GetGPUDescriptorHandleForHeapStart());
@@ -532,6 +533,7 @@ Dx12Wrapper::EndDraw() {
 	auto bbIdx = _swapchain->GetCurrentBackBufferIndex();
 	auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(_backBuffers[bbIdx],
 		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+
 	_cmdList->ResourceBarrier(1, &barrier);
 
 	ExecuteCommand();
@@ -540,12 +542,12 @@ Dx12Wrapper::EndDraw() {
 void Dx12Wrapper::ExecuteCommand()
 {
 
-	//–½—ß‚ÌƒNƒ[ƒY
+	//ï¿½ï¿½ï¿½ß‚ÌƒNï¿½ï¿½ï¿½[ï¿½Y
 	_cmdList->Close();
-	//ƒRƒ}ƒ“ƒhƒŠƒXƒg‚ÌÀs
+	//ï¿½Rï¿½}ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Xï¿½gï¿½Ìï¿½ï¿½s
 	ID3D12CommandList* cmdlists[] = { _cmdList.Get() };
 	_cmdQueue->ExecuteCommandLists(1, cmdlists);
-	////‘Ò‚¿
+	////ï¿½Ò‚ï¿½
 	_cmdQueue->Signal(_fence.Get(), ++_fenceVal);
 
 	if (_fence->GetCompletedValue() < _fenceVal) {
@@ -554,8 +556,8 @@ void Dx12Wrapper::ExecuteCommand()
 		WaitForSingleObject(event, INFINITE);
 		CloseHandle(event);
 	}
-	_cmdAllocator->Reset();//ƒLƒ…[‚ğƒNƒŠƒA
-	_cmdList->Reset(_cmdAllocator.Get(), nullptr);//Ä‚ÑƒRƒ}ƒ“ƒhƒŠƒXƒg‚ğ‚½‚ß‚é€”õ
+	_cmdAllocator->Reset();//ï¿½Lï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½A
+	_cmdList->Reset(_cmdAllocator.Get(), nullptr);//ï¿½Ä‚ÑƒRï¿½}ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Xï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ß‚é€ï¿½ï¿½
 }
 
 ComPtr < IDXGISwapChain4> 

@@ -1,9 +1,10 @@
-#include "PMDActor.h"
+ï»¿#include "PMDActor.h"
 #include"PMDRenderer.h"
 #include"Dx12Wrapper.h"
 #include<d3dx12.h>
 #include<sstream>
-#include <algorithm>
+#include<array>
+#include<algorithm>
 using namespace Microsoft::WRL;
 using namespace std;
 using namespace DirectX;
@@ -11,10 +12,10 @@ using namespace DirectX;
 #pragma comment(lib,"winmm.lib")
 
 namespace {
-	///ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX‚ğƒZƒpƒŒ[ƒ^•¶š‚Å•ª—£‚·‚é
-	///@param path ‘ÎÛ‚ÌƒpƒX•¶š—ñ
-	///@param splitter ‹æØ‚è•¶š
-	///@return •ª—£‘OŒã‚Ì•¶š—ñƒyƒA
+	///ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½Xï¿½ï¿½ï¿½Zï¿½pï¿½ï¿½ï¿½[ï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½Å•ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@param path ï¿½ÎÛ‚Ìƒpï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@param splitter ï¿½ï¿½Ø‚è•¶ï¿½ï¿½
+	///@return ï¿½ï¿½ï¿½ï¿½ï¿½Oï¿½ï¿½Ì•ï¿½ï¿½ï¿½ï¿½ï¿½yï¿½A
 	pair<string, string>
 		SplitFileName(const std::string& path, const char splitter = '*') {
 		int idx = path.find(splitter);
@@ -23,69 +24,333 @@ namespace {
 		ret.second = path.substr(idx + 1, path.length() - idx - 1);
 		return ret;
 	}
-	///ƒtƒ@ƒCƒ‹–¼‚©‚çŠg’£q‚ğæ“¾‚·‚é
-	///@param path ‘ÎÛ‚ÌƒpƒX•¶š—ñ
-	///@return Šg’£q
+	///ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½gï¿½ï¿½ï¿½qï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½
+	///@param path ï¿½ÎÛ‚Ìƒpï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@return ï¿½gï¿½ï¿½ï¿½q
 	string
 		GetExtension(const std::string& path) {
 		int idx = path.rfind('.');
 		return path.substr(idx + 1, path.length() - idx - 1);
 	}
-	///ƒ‚ƒfƒ‹‚ÌƒpƒX‚ÆƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX‚©‚ç‡¬ƒpƒX‚ğ“¾‚é
-	///@param modelPath ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚©‚çŒ©‚½pmdƒ‚ƒfƒ‹‚ÌƒpƒX
-	///@param texPath PMDƒ‚ƒfƒ‹‚©‚çŒ©‚½ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX
-	///@return ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚©‚çŒ©‚½ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX
+	///ï¿½ï¿½ï¿½fï¿½ï¿½ï¿½Ìƒpï¿½Xï¿½Æƒeï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½Xï¿½ï¿½ï¿½ç‡ï¿½ï¿½ï¿½pï¿½Xï¿½ğ“¾‚ï¿½
+	///@param modelPath ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½pmdï¿½ï¿½ï¿½fï¿½ï¿½ï¿½Ìƒpï¿½X
+	///@param texPath PMDï¿½ï¿½ï¿½fï¿½ï¿½ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½X
+	///@return ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½çŒ©ï¿½ï¿½ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½Ìƒpï¿½X
 	std::string GetTexturePathFromModelAndTexPath(const std::string& modelPath, const char* texPath) {
-		//ƒtƒ@ƒCƒ‹‚ÌƒtƒHƒ‹ƒ_‹æØ‚è‚Í\‚Æ/‚Ì“ñí—Ş‚ªg—p‚³‚ê‚é‰Â”\«‚ª‚ ‚è
-		//‚Æ‚à‚©‚­––”ö‚Ì\‚©/‚ğ“¾‚ç‚ê‚ê‚Î‚¢‚¢‚Ì‚ÅA‘o•û‚Ìrfind‚ğ‚Æ‚è”äŠr‚·‚é
-		//intŒ^‚É‘ã“ü‚µ‚Ä‚¢‚é‚Ì‚ÍŒ©‚Â‚©‚ç‚È‚©‚Á‚½ê‡‚Írfind‚ªepos(-1¨0xffffffff)‚ğ•Ô‚·‚½‚ß
+		//ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½Ìƒtï¿½Hï¿½ï¿½ï¿½_ï¿½ï¿½Ø‚ï¿½ï¿½\ï¿½ï¿½/ï¿½Ì“ï¿½ï¿½Ş‚ï¿½ï¿½gï¿½pï¿½ï¿½ï¿½ï¿½ï¿½Â”\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		//ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½ï¿½/ï¿½ğ“¾‚ï¿½ï¿½ï¿½Î‚ï¿½ï¿½ï¿½ï¿½Ì‚ÅAï¿½oï¿½ï¿½ï¿½ï¿½rfindï¿½ï¿½ï¿½Æ‚ï¿½ï¿½rï¿½ï¿½ï¿½ï¿½
+		//intï¿½^ï¿½É‘ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Ì‚ÍŒï¿½ï¿½Â‚ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½ï¿½rfindï¿½ï¿½epos(-1ï¿½ï¿½0xffffffff)ï¿½ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½ï¿½
 		int pathIndex1 = modelPath.rfind('/');
 		int pathIndex2 = modelPath.rfind('\\');
-		auto pathIndex = max(pathIndex1, pathIndex2);
+		auto pathIndex = pathIndex1 > pathIndex2 ? pathIndex1 : pathIndex2;
 		auto folderPath = modelPath.substr(0, pathIndex + 1);
 		return folderPath + texPath;
 	}
+
+
+	///Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì•ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½sï¿½ï¿½ï¿½Ô‚ï¿½ï¿½Öï¿½
+	///@param lookat ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½
+	///@param up ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½
+	///@param right ï¿½Eï¿½xï¿½Nï¿½gï¿½ï¿½
+	XMMATRIX LookAtMatrix(const XMVECTOR& lookat, const XMFLOAT3& up, const XMFLOAT3& right) {
+		//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(zï¿½ï¿½)
+		XMVECTOR vz = lookat;
+
+		//(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½)ï¿½ï¿½ï¿½ï¿½yï¿½ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½
+		XMVECTOR vy = XMVector3Normalize(XMLoadFloat3(&up));
+
+		//(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½)yï¿½ï¿½
+		//XMVECTOR vx = XMVector3Normalize(XMVector3Cross(vz, vx));
+		XMVECTOR vx = XMVector3Normalize(XMVector3Cross(vy, vz));
+		vy = XMVector3Normalize(XMVector3Cross(vz, vx));
+
+		///LookAtï¿½ï¿½upï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½rightï¿½î€ï¿½Åï¿½è’¼ï¿½ï¿½
+		if (abs(XMVector3Dot(vy, vz).m128_f32[0]) == 1.0f) {
+			//ï¿½ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½`
+			vx = XMVector3Normalize(XMLoadFloat3(&right));
+			//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½ï¿½ï¿½vï¿½Z
+			vy = XMVector3Normalize(XMVector3Cross(vz, vx));
+			//ï¿½^ï¿½ï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½vï¿½Z
+			vx = XMVector3Normalize(XMVector3Cross(vy, vz));
+		}
+		XMMATRIX ret = XMMatrixIdentity();
+		ret.r[0] = vx;
+		ret.r[1] = vy;
+		ret.r[2] = vz;
+		return ret;
+	}
+
+	///ï¿½ï¿½ï¿½ï¿½Ìƒxï¿½Nï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì•ï¿½ï¿½ï¿½ï¿½ÉŒï¿½ï¿½ï¿½ï¿½é‚½ï¿½ß‚Ìsï¿½ï¿½ï¿½Ô‚ï¿½
+	///@param origin ï¿½ï¿½ï¿½ï¿½Ìƒxï¿½Nï¿½gï¿½ï¿½
+	///@param lookat ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	///@param up ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½
+	///@param right ï¿½Eï¿½xï¿½Nï¿½gï¿½ï¿½
+	///@retval ï¿½ï¿½ï¿½ï¿½Ìƒxï¿½Nï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì•ï¿½ï¿½ï¿½ï¿½ÉŒï¿½ï¿½ï¿½ï¿½é‚½ï¿½ß‚Ìsï¿½ï¿½
+	XMMATRIX LookAtMatrix(const XMVECTOR& origin, const XMVECTOR& lookat, const XMFLOAT3& up, const XMFLOAT3& right) {
+		return XMMatrixTranspose(LookAtMatrix(origin, up, right))*
+			LookAtMatrix(lookat, up, right);
+	}
+	//ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½
+	enum class BoneType {
+		Rotation,//ï¿½ï¿½]
+		RotAndMove,//ï¿½ï¿½]ï¿½ï¿½ï¿½Ú“ï¿½
+		IK,//IK
+		Undefined,//ï¿½ï¿½ï¿½ï¿½`
+		IKChild,//IKï¿½eï¿½ï¿½ï¿½{ï¿½[ï¿½ï¿½
+		RotationChild,//ï¿½ï¿½]ï¿½eï¿½ï¿½ï¿½{ï¿½[ï¿½ï¿½
+		IKDestination,//IKï¿½Ú‘ï¿½ï¿½ï¿½
+		Invisible//ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½{ï¿½[ï¿½ï¿½
+	};
+
 }
 
-float 
-PMDActor::GetYFromXOnBezier(float x, const XMFLOAT2& a, const XMFLOAT2& b, uint8_t n) {
-	if (a.x == a.y&&b.x == b.y)return x;//ŒvZ•s—v
-	float t = x;
-	const float k0 = 1 + 3 * a.x - 3 * b.x;//t^3‚ÌŒW”
-	const float k1 = 3 * b.x - 6 * a.x;//t^2‚ÌŒW”
-	const float k2 = 3 * a.x;//t‚ÌŒW”
+void
+PMDActor::LookAt(float x, float y, float z) {
+	auto source = XMFLOAT3(x, y, z);
+	_localMat = LookAtMatrix(XMLoadFloat3(&source), XMFLOAT3(0, 1, 0), XMFLOAT3(1, 0, 0));
+}
 
-	//Œë·‚Ì”ÍˆÍ“à‚©‚Ç‚¤‚©‚Ég—p‚·‚é’è”
-	constexpr float epsilon = 0.0005f;
+
+void
+PMDActor::SolveLookAt(const PMDIK& ik) {
+	//ï¿½ï¿½ï¿½ÌŠÖï¿½ï¿½É—ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½Åƒmï¿½[ï¿½hï¿½Í‚Ğ‚Æ‚Â‚ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½Aï¿½`ï¿½Fï¿½[ï¿½ï¿½ï¿½É“ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½mï¿½[ï¿½hï¿½Ôï¿½ï¿½ï¿½
+	//IKï¿½Ìƒï¿½ï¿½[ï¿½gï¿½mï¿½[ï¿½hï¿½Ì‚ï¿½ï¿½Ì‚È‚Ì‚ÅAï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½gï¿½mï¿½[ï¿½hï¿½ï¿½ï¿½ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½ÉŒï¿½ï¿½ï¿½ï¿½ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½ï¿½ï¿½ï¿½lï¿½ï¿½ï¿½ï¿½Î‚æ‚¢
+	auto rootNode = _boneNodeAddressArray[ik.nodeIdxes[0]];
+	auto targetNode = _boneNodeAddressArray[ik.targetIdx];//!?
+
+	auto opos1 = XMLoadFloat3(&rootNode->startPos);
+	auto tpos1 = XMLoadFloat3(&targetNode->startPos);
+
+	auto opos2 = XMVector3Transform(opos1, _boneMatrices[ik.nodeIdxes[0]]);
+	auto tpos2 = XMVector3Transform(tpos1, _boneMatrices[ik.boneIdx]);
+
+	auto originVec = XMVectorSubtract(tpos1, opos1);
+	auto targetVec = XMVectorSubtract(tpos2, opos2);
+
+	originVec = XMVector3Normalize(originVec);
+	targetVec = XMVector3Normalize(targetVec);
+
+	XMMATRIX mat = XMMatrixTranslationFromVector(-opos2)*
+					LookAtMatrix(originVec, targetVec, XMFLOAT3(0, 1, 0), XMFLOAT3(1, 0, 0))*
+					XMMatrixTranslationFromVector(opos2);
+
+	//auto parent = _boneNodeAddressArray[ik.boneIdx]->parentBone;
+
+	_boneMatrices[ik.nodeIdxes[0]] = mat;// _boneMatrices[ik.boneIdx] * _boneMatrices[parent];
+	//_boneMatrices[ik.targetIdx] = _boneMatrices[parent];
+}
+
+void
+PMDActor::SolveCosineIK(const PMDIK& ik) {
+	vector<XMVECTOR> positions;//IKï¿½\ï¿½ï¿½ï¿½_ï¿½ï¿½Û‘ï¿½
+	std::array<float, 2> edgeLens;//IKï¿½Ì‚ï¿½ï¿½ê‚¼ï¿½ï¿½Ìƒ{ï¿½[ï¿½ï¿½ï¿½Ô‚Ì‹ï¿½ï¿½ï¿½ï¿½ï¿½Û‘ï¿½
+
+	//ï¿½^ï¿½[ï¿½Qï¿½bï¿½g(ï¿½ï¿½ï¿½[ï¿½{ï¿½[ï¿½ï¿½ï¿½Å‚Í‚È‚ï¿½ï¿½Aï¿½ï¿½ï¿½[ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ß‚Ã‚ï¿½ï¿½Ú•Wï¿½{ï¿½[ï¿½ï¿½ï¿½Ìï¿½ï¿½Wï¿½ï¿½ï¿½æ“¾)
+	auto& targetNode = _boneNodeAddressArray[ik.boneIdx];
+	auto targetPos = XMVector3Transform(XMLoadFloat3(&targetNode->startPos), _boneMatrices[ik.boneIdx]);
+
+	//IKï¿½`ï¿½Fï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½tï¿½ï¿½ï¿½È‚Ì‚ÅAï¿½tï¿½É•ï¿½ï¿½Ô‚æ‚¤ï¿½É‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½
+	//ï¿½ï¿½ï¿½[ï¿½{ï¿½[ï¿½ï¿½
+	auto endNode = _boneNodeAddressArray[ik.targetIdx];
+	positions.emplace_back(XMLoadFloat3(&endNode->startPos));
+	//ï¿½ï¿½ï¿½Ô‹yï¿½Ñƒï¿½ï¿½[ï¿½gï¿½{ï¿½[ï¿½ï¿½
+	for (auto& chainBoneIdx : ik.nodeIdxes) {
+		auto boneNode = _boneNodeAddressArray[chainBoneIdx];
+		positions.emplace_back(XMLoadFloat3(&boneNode->startPos));
+	}
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ•ï¿½ï¿½ï¿½ï¿½ï¿½Ã‚ç‚¢ï¿½Ævï¿½ï¿½ï¿½ï¿½ï¿½Ì‚Å‹tï¿½É‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½Bï¿½ï¿½ï¿½ï¿½ï¿½Å‚ï¿½ï¿½È‚ï¿½ï¿½lï¿½Í‚ï¿½ï¿½Ì‚Ü‚ï¿½
+	//ï¿½vï¿½Zï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½ï¿½Ä\ï¿½ï¿½È‚ï¿½ï¿½Å‚ï¿½ï¿½B
+	reverse(positions.begin(), positions.end());
+
+	//ï¿½ï¿½ï¿½Ì’ï¿½ï¿½ï¿½ï¿½ğ‘ª‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½
+	edgeLens[0] = XMVector3Length(XMVectorSubtract(positions[1], positions[0])).m128_f32[0];
+	edgeLens[1] = XMVector3Length(XMVectorSubtract(positions[2], positions[1])).m128_f32[0];
+
+	//ï¿½ï¿½ï¿½[ï¿½gï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½Wï¿½ÏŠï¿½(ï¿½tï¿½ï¿½ï¿½É‚È‚ï¿½ï¿½Ä‚ï¿½ï¿½é‚½ï¿½ßgï¿½pï¿½ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½É’ï¿½ï¿½ï¿½)
+	positions[0] = XMVector3Transform(positions[0], _boneMatrices[ik.nodeIdxes[1]]);
+	//ï¿½^ï¿½ñ’†‚Í‚Ç‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½vï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ÅŒvï¿½Zï¿½ï¿½ï¿½È‚ï¿½
+	//ï¿½ï¿½[ï¿½{ï¿½[ï¿½ï¿½
+	positions[2] = XMVector3Transform(positions[2], _boneMatrices[ik.boneIdx]);//ï¿½zï¿½ï¿½ï¿½}ï¿½ï¿½ik.targetIdxï¿½ï¿½ï¿½ï¿½ï¿½cï¿½Iï¿½H
+
+	//ï¿½ï¿½ï¿½[ï¿½gï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Ö‚Ìƒxï¿½Nï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½
+	auto linearVec = XMVectorSubtract(positions[2], positions[0]);
+	float A = XMVector3Length(linearVec).m128_f32[0];
+	float B = edgeLens[0];
+	float C = edgeLens[1];
+
+	linearVec = XMVector3Normalize(linearVec);
+
+	//ï¿½ï¿½ï¿½[ï¿½gï¿½ï¿½ï¿½ï¿½^ï¿½ñ’†‚Ö‚ÌŠpï¿½xï¿½vï¿½Z
+	float theta1 = acosf((A*A + B * B - C * C) / (2 * A*B));
+
+	//ï¿½^ï¿½ñ’†‚ï¿½ï¿½ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½Ö‚ÌŠpï¿½xï¿½vï¿½Z
+	float theta2 = acosf((B*B + C * C - A * A) / (2 * B*C));
+
+	//ï¿½uï¿½ï¿½ï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ß‚ï¿½
+	//ï¿½ï¿½ï¿½ï¿½ï¿½^ï¿½ñ’†‚ï¿½ï¿½uï¿½Ğ‚ï¿½ï¿½vï¿½Å‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½É‚Í‹ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½Xï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½B
+	XMVECTOR axis;
+	if (find(_kneeIdxes.begin(), _kneeIdxes.end(), ik.nodeIdxes[0]) == _kneeIdxes.end()) {
+		auto vm = XMVector3Normalize(XMVectorSubtract(positions[2], positions[0]));
+		auto vt = XMVector3Normalize(XMVectorSubtract(targetPos, positions[0]));
+		axis = XMVector3Cross(vt, vm);
+	}
+	else {
+		auto right = XMFLOAT3(1, 0, 0);
+		axis = XMLoadFloat3(&right);
+	}
+
+	// Check if axis is zero (vectors are parallel) - use default X axis if so
+	if (XMVector3Length(axis).m128_f32[0] <= 0.0005f) {
+		auto right = XMFLOAT3(1, 0, 0);
+		axis = XMLoadFloat3(&right);
+	}
+	axis = XMVector3Normalize(axis);
+
+	//ï¿½ï¿½ï¿½Ó“_ï¿½cIKï¿½`ï¿½Fï¿½[ï¿½ï¿½ï¿½Íï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÉŒï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ç”ï¿½ï¿½ï¿½ï¿½ï¿½é‚½ï¿½ï¿½1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‹ß‚ï¿½
+	auto mat1 = XMMatrixTranslationFromVector(-positions[0]);
+	mat1 *= XMMatrixRotationAxis(axis,theta1);
+	mat1 *= XMMatrixTranslationFromVector(positions[0]);
+
+	
+	auto mat2 = XMMatrixTranslationFromVector(-positions[1]);
+	mat2 *= XMMatrixRotationAxis(axis,theta2-XM_PI);
+	mat2 *= XMMatrixTranslationFromVector(positions[1]);
+
+	_boneMatrices[ik.nodeIdxes[1]] *= mat1;
+	_boneMatrices[ik.nodeIdxes[0]] = mat2 * _boneMatrices[ik.nodeIdxes[1]];
+	_boneMatrices[ik.targetIdx] = _boneMatrices[ik.nodeIdxes[0]];//ï¿½ï¿½ï¿½Oï¿½Ì‰eï¿½ï¿½ï¿½ï¿½ï¿½ó‚¯‚ï¿½
+	//_boneMatrices[ik.nodeIdxes[1]] = _boneMatrices[ik.boneIdx];
+	//_boneMatrices[ik.nodeIdxes[0]] = _boneMatrices[ik.boneIdx];
+	//_boneMatrices[ik.targetIdx] *= _boneMatrices[ik.boneIdx];
+}
+//ï¿½ë·ï¿½Ì”ÍˆÍ“ï¿½ï¿½ï¿½ï¿½Ç‚ï¿½ï¿½ï¿½ï¿½Égï¿½pï¿½ï¿½ï¿½ï¿½è”
+constexpr float epsilon = 0.0005f;
+void
+PMDActor::SolveCCDIK(const PMDIK& ik) {
+	//ï¿½^ï¿½[ï¿½Qï¿½bï¿½g
+	auto targetBoneNode = _boneNodeAddressArray[ik.boneIdx];
+	auto targetOriginPos = XMLoadFloat3(&targetBoneNode->startPos);
+
+	auto parentMat = _boneMatrices[_boneNodeAddressArray[ik.boneIdx]->ikParentBone];
+	XMVECTOR det;
+	auto invParentMat = XMMatrixInverse(&det, parentMat);
+	auto targetNextPos = XMVector3Transform(targetOriginPos, _boneMatrices[ik.boneIdx] * invParentMat);
+
+
+	//ï¿½Ü‚ï¿½ï¿½ï¿½IKï¿½ÌŠÔ‚É‚ï¿½ï¿½ï¿½{ï¿½[ï¿½ï¿½ï¿½Ìï¿½ï¿½Wï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½(ï¿½tï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
+	std::vector<XMVECTOR> bonePositions;
+	//auto endPos = XMVector3Transform(
+	//	XMLoadFloat3(&_boneNodeAddressArray[ik.targetIdx]->startPos),
+	//	//_boneMatrices[ik.targetIdx]);
+	//	XMMatrixIdentity());
+	//ï¿½ï¿½ï¿½[ï¿½mï¿½[ï¿½h
+	auto endPos = XMLoadFloat3(&_boneNodeAddressArray[ik.targetIdx]->startPos);
+	//ï¿½ï¿½ï¿½Ôƒmï¿½[ï¿½h(ï¿½ï¿½ï¿½[ï¿½gï¿½ï¿½ï¿½Ü‚ï¿½)
+	for (auto& cidx : ik.nodeIdxes) {
+		//bonePositions.emplace_back(XMVector3Transform(XMLoadFloat3(&_boneNodeAddressArray[cidx]->startPos),
+			//_boneMatrices[cidx] ));
+		bonePositions.push_back(XMLoadFloat3(&_boneNodeAddressArray[cidx]->startPos));
+	}
+
+	vector<XMMATRIX> mats(bonePositions.size());
+	fill(mats.begin(), mats.end(), XMMatrixIdentity());
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚æ‚­ï¿½í‚©ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½APMDï¿½Gï¿½fï¿½Bï¿½^ï¿½ï¿½6.8ï¿½ï¿½ï¿½ï¿½0.03ï¿½É‚È‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½180ï¿½ÅŠï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì’lï¿½Å‚ï¿½ï¿½ï¿½B
+	//ï¿½Â‚Ü‚è‚±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Wï¿½Aï¿½ï¿½ï¿½Æ‚ï¿½ï¿½Ägï¿½pï¿½ï¿½ï¿½ï¿½É‚ï¿½XM_PIï¿½ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½Î‚È‚ï¿½È‚ï¿½ï¿½cï¿½Ævï¿½ï¿½ï¿½ï¿½B
+	auto ikLimit = ik.limit*XM_PI;
+	//ikï¿½Éİ’è‚³ï¿½ï¿½Ä‚ï¿½ï¿½éï¿½sï¿½ñ”‚ï¿½ï¿½ï¿½ï¿½Jï¿½ï¿½Ô‚ï¿½
+	for (int c = 0; c < ik.iterations; ++c) {
+		//ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½Æ–ï¿½ï¿½[ï¿½ï¿½ï¿½Ù‚Úˆï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ç”²ï¿½ï¿½ï¿½ï¿½
+		if (XMVector3Length(XMVectorSubtract(endPos, targetNextPos)).m128_f32[0] <= epsilon) {
+			break;
+		}
+		//ï¿½ï¿½ï¿½ê‚¼ï¿½ï¿½Ìƒ{ï¿½[ï¿½ï¿½ï¿½ï¿½kï¿½ï¿½È‚ï¿½ï¿½ï¿½pï¿½xï¿½ï¿½ï¿½ï¿½ï¿½Éˆï¿½ï¿½ï¿½ï¿½|ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É‹È‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½
+		for (int bidx = 0; bidx < bonePositions.size(); ++bidx) {
+			const auto& pos = bonePositions[bidx];
+
+			//ï¿½Ü‚ï¿½ï¿½ï¿½ï¿½İ‚Ìƒmï¿½[ï¿½hï¿½ï¿½ï¿½ç––ï¿½[ï¿½Ü‚Å‚ÆAï¿½ï¿½ï¿½İ‚Ìƒmï¿½[ï¿½hï¿½ï¿½ï¿½ï¿½^ï¿½[ï¿½Qï¿½bï¿½gï¿½Ü‚Å‚Ìƒxï¿½Nï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+			auto vecToEnd = XMVectorSubtract(endPos, pos);
+			auto vecToTarget = XMVectorSubtract(targetNextPos, pos);
+			vecToEnd = XMVector3Normalize(vecToEnd);
+			vecToTarget = XMVector3Normalize(vecToTarget);
+
+			//ï¿½Ù‚Ú“ï¿½ï¿½ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½ï¿½É‚È‚ï¿½ï¿½Ä‚ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½ï¿½ê‡ï¿½ÍŠOï¿½Ï‚Å‚ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ßï¿½ï¿½Ìƒ{ï¿½[ï¿½ï¿½ï¿½Éˆï¿½ï¿½ï¿½ï¿½nï¿½ï¿½
+			if (XMVector3Length(XMVectorSubtract(vecToEnd, vecToTarget)).m128_f32[0] <= epsilon) {
+				continue;
+			}
+			//ï¿½Oï¿½ÏŒvï¿½Zï¿½ï¿½ï¿½ï¿½ÑŠpï¿½xï¿½vï¿½Z
+			auto crossRaw = XMVector3Cross(vecToEnd, vecToTarget);
+			// Check if cross product is zero (vectors are parallel) - skip if so
+			if (XMVector3Length(crossRaw).m128_f32[0] <= epsilon) {
+				continue;
+			}
+			auto cross = XMVector3Normalize(crossRaw);
+			float angle = XMVector3AngleBetweenVectors(vecToEnd, vecToTarget).m128_f32[0];
+			angle = angle < ikLimit ? angle : ikLimit;//ï¿½ï¿½]ï¿½ï¿½ï¿½Eï¿½â³
+			XMMATRIX rot = XMMatrixRotationAxis(cross, angle);//ï¿½ï¿½]ï¿½sï¿½ï¿½
+			//posï¿½ğ’†Sï¿½É‰ï¿½]
+			auto mat = XMMatrixTranslationFromVector(-pos)*
+				rot*
+				XMMatrixTranslationFromVector(pos);
+			mats[bidx] *= mat;//ï¿½ï¿½]ï¿½sï¿½ï¿½ï¿½Ûï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½(ï¿½ï¿½Zï¿½Å‰ï¿½]ï¿½dï¿½ËŠ|ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½)
+			//ï¿½ÎÛ‚Æ‚È‚ï¿½_ï¿½ï¿½ï¿½ï¿½ï¿½×‚Ä‰ï¿½]ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½İ‚Ì“_ï¿½ï¿½ï¿½çŒ©ï¿½Ä–ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½])
+			for (auto idx = bidx - 1; idx >= 0; --idx) {//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½]ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Kï¿½vï¿½Í‚È‚ï¿½
+				bonePositions[idx] = XMVector3Transform(bonePositions[idx], mat);
+			}
+			endPos = XMVector3Transform(endPos, mat);
+			//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‹ß‚ï¿½ï¿½È‚ï¿½ï¿½Ä‚ï¿½ï¿½çƒ‹ï¿½[ï¿½vï¿½ğ”²‚ï¿½ï¿½ï¿½
+			if (XMVector3Length(XMVectorSubtract(endPos, targetNextPos)).m128_f32[0] <= epsilon) {
+				break;
+			}
+		}
+	}
+	int idx = 0;
+	for (auto& cidx : ik.nodeIdxes) {
+		_boneMatrices[cidx] = mats[idx];
+		++idx;
+	}
+	auto node = _boneNodeAddressArray[ik.nodeIdxes.back()];
+	RecursiveMatrixMultipy(node, parentMat, true);
+
+}
+
+float
+PMDActor::GetYFromXOnBezier(float x, const XMFLOAT2& a, const XMFLOAT2& b, uint8_t n) {
+	if (a.x == a.y&&b.x == b.y)return x;//ï¿½vï¿½Zï¿½sï¿½v
+	float t = x;
+	const float k0 = 1 + 3 * a.x - 3 * b.x;//t^3ï¿½ÌŒWï¿½ï¿½
+	const float k1 = 3 * b.x - 6 * a.x;//t^2ï¿½ÌŒWï¿½ï¿½
+	const float k2 = 3 * a.x;//tï¿½ÌŒWï¿½ï¿½
+
+
 
 	for (int i = 0; i < n; ++i) {
-		//f(t)‹‚ß‚Ü[‚·
+		//f(t)ï¿½ï¿½ï¿½ß‚Ü[ï¿½ï¿½
 		auto ft = k0 * t*t*t + k1 * t*t + k2 * t - x;
-		//‚à‚µŒ‹‰Ê‚ª0‚É‹ß‚¢(Œë·‚Ì”ÍˆÍ“à)‚È‚ç‘Å‚¿Ø‚è
+		//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê‚ï¿½0ï¿½É‹ß‚ï¿½(ï¿½ë·ï¿½Ì”ÍˆÍ“ï¿½)ï¿½È‚ï¿½Å‚ï¿½ï¿½Ø‚ï¿½
 		if (ft <= epsilon && ft >= -epsilon)break;
 
 		t -= ft / 2;
 	}
-	//Šù‚É‹‚ß‚½‚¢t‚Í‹‚ß‚Ä‚¢‚é‚Ì‚Åy‚ğŒvZ‚·‚é
+	//ï¿½ï¿½ï¿½É‹ï¿½ï¿½ß‚ï¿½ï¿½ï¿½tï¿½Í‹ï¿½ï¿½ß‚Ä‚ï¿½ï¿½ï¿½Ì‚ï¿½yï¿½ï¿½ï¿½vï¿½Zï¿½ï¿½ï¿½ï¿½
 	auto r = 1 - t;
 	return t * t*t + 3 * t*t*r*b.y + 3 * t*r*r*a.y;
 }
 
-void* 
+void*
 PMDActor::Transform::operator new(size_t size) {
 	return _aligned_malloc(size, 16);
 }
 
 void
-PMDActor::RecursiveMatrixMultipy(BoneNode* node, const DirectX::XMMATRIX& mat) {
-	_boneMatrices[node->boneIdx] = mat;
+PMDActor::RecursiveMatrixMultipy(BoneNode* node, const DirectX::XMMATRIX& mat, bool flg) {
+	_boneMatrices[node->boneIdx] *= mat;
 	for (auto& cnode : node->children) {
-		RecursiveMatrixMultipy(cnode, _boneMatrices[cnode->boneIdx] * mat);
+		RecursiveMatrixMultipy(cnode, _boneMatrices[node->boneIdx]);
 	}
 }
 
 
-PMDActor::PMDActor(const char* filepath,PMDRenderer& renderer):
+PMDActor::PMDActor(const char* filepath, PMDRenderer& renderer) :
 	_renderer(renderer),
 	_dx12(renderer._dx12),
 	_angle(0.0f)
@@ -95,12 +360,6 @@ PMDActor::PMDActor(const char* filepath,PMDRenderer& renderer):
 	CreateTransformView();
 	CreateMaterialData();
 	CreateMaterialAndTextureView();
-
-
-
-	//RecursiveMatrixMultipy(&_boneNodeTable["ƒZƒ“ƒ^["], XMMatrixIdentity());
-	//XMMatrixRotationQuaternion()
-	//copy(_boneMatrices.begin(), _boneMatrices.end(), _mappedMatrices + 1);
 }
 
 
@@ -108,116 +367,296 @@ PMDActor::~PMDActor()
 {
 }
 
-void 
+void
 PMDActor::LoadVMDFile(const char* filepath, const char* name) {
 	auto fp = fopen(filepath, "rb");
-	fseek(fp, 50, SEEK_SET);//Å‰‚Ì50ƒoƒCƒg‚Í”ò‚Î‚µ‚ÄOK
+	fseek(fp, 50, SEEK_SET);//ï¿½Åï¿½ï¿½ï¿½50ï¿½oï¿½Cï¿½gï¿½Í”ï¿½Î‚ï¿½ï¿½ï¿½OK
 	unsigned int keyframeNum = 0;
 	fread(&keyframeNum, sizeof(keyframeNum), 1, fp);
 
 	struct VMDKeyFrame {
-		char boneName[15]; // ƒ{[ƒ“–¼
-		unsigned int frameNo; // ƒtƒŒ[ƒ€”Ô†(“Ç‚ÍŒ»İ‚ÌƒtƒŒ[ƒ€ˆÊ’u‚ğ0‚Æ‚µ‚½‘Š‘ÎˆÊ’u)
-		XMFLOAT3 location; // ˆÊ’u
-		XMFLOAT4 quaternion; // Quaternion // ‰ñ“]
-		unsigned char bezier[64]; // [4][4][4]  ƒxƒWƒF•âŠ®ƒpƒ‰ƒ[ƒ^
+		char boneName[15]; // ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½
+		unsigned int frameNo; // ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½(ï¿½Çï¿½ï¿½ï¿½ï¿½ÍŒï¿½ï¿½İ‚Ìƒtï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ê’uï¿½ï¿½0ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎˆÊ’u)
+		XMFLOAT3 location; // ï¿½Ê’u
+		XMFLOAT4 quaternion; // Quaternion // ï¿½ï¿½]
+		unsigned char bezier[64]; // [4][4][4]  ï¿½xï¿½Wï¿½Fï¿½âŠ®ï¿½pï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½^
 	};
 	vector<VMDKeyFrame> keyframes(keyframeNum);
 	for (auto& keyframe : keyframes) {
-		fread(keyframe.boneName, sizeof(keyframe.boneName), 1, fp);//ƒ{[ƒ“–¼
-		fread(&keyframe.frameNo, sizeof(keyframe.frameNo) +//ƒtƒŒ[ƒ€”Ô†
-			sizeof(keyframe.location) +//ˆÊ’u(IK‚Ì‚Æ‚«‚Ég—p—\’è)
-			sizeof(keyframe.quaternion) +//ƒNƒI[ƒ^ƒjƒIƒ“
-			sizeof(keyframe.bezier), 1, fp);//•âŠÔƒxƒWƒFƒf[ƒ^
+		fread(keyframe.boneName, sizeof(keyframe.boneName), 1, fp);//ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½
+		fread(&keyframe.frameNo, sizeof(keyframe.frameNo) +//ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+			sizeof(keyframe.location) +//ï¿½Ê’u(IKï¿½Ì‚Æ‚ï¿½ï¿½Égï¿½pï¿½\ï¿½ï¿½)
+			sizeof(keyframe.quaternion) +//ï¿½Nï¿½Iï¿½[ï¿½^ï¿½jï¿½Iï¿½ï¿½
+			sizeof(keyframe.bezier), 1, fp);//ï¿½ï¿½Ôƒxï¿½Wï¿½Fï¿½fï¿½[ï¿½^
 	}
 
-	//VMD‚ÌƒL[ƒtƒŒ[ƒ€ƒf[ƒ^‚©‚çAÀÛ‚Ég—p‚·‚éƒL[ƒtƒŒ[ƒ€ƒe[ƒuƒ‹‚Ö•ÏŠ·
+#pragma pack(1)
+	//ï¿½\ï¿½ï¿½fï¿½[ï¿½^(ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½[ï¿½tï¿½fï¿½[ï¿½^)
+	struct VMDMorph {
+		char name[15];//ï¿½ï¿½ï¿½O(ï¿½pï¿½fï¿½Bï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½Ä‚ï¿½ï¿½Ü‚ï¿½)
+		uint32_t frameNo;//ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		float weight;//ï¿½Eï¿½Fï¿½Cï¿½g(0.0fï¿½`1.0f)
+	};//ï¿½Sï¿½ï¿½ï¿½ï¿½23ï¿½oï¿½Cï¿½gï¿½È‚Ì‚ï¿½pragmapackï¿½Å“Ç‚ï¿½
+#pragma pack()
+	uint32_t morphCount = 0;
+	fread(&morphCount, sizeof(morphCount), 1, fp);
+	vector<VMDMorph> morphs(morphCount);
+	fread(morphs.data(), sizeof(VMDMorph), morphCount, fp);
+
+#pragma pack(1)
+	//ï¿½Jï¿½ï¿½ï¿½ï¿½
+	struct VMDCamera { 
+		uint32_t frameNo; // ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		float distance; // ï¿½ï¿½ï¿½ï¿½
+		XMFLOAT3 pos; // ï¿½ï¿½ï¿½W
+		XMFLOAT3 eulerAngle; // ï¿½Iï¿½Cï¿½ï¿½ï¿½[ï¿½p
+		uint8_t Interpolation[24]; // ï¿½âŠ®
+		uint32_t fov; // ï¿½ï¿½ï¿½Eï¿½p
+		uint8_t persFlg; // ï¿½pï¿½[ï¿½Xï¿½tï¿½ï¿½ï¿½OON/OFF
+	};//61ï¿½oï¿½Cï¿½g(ï¿½ï¿½ï¿½ï¿½ï¿½pragma pack(1)ï¿½Ì•Kï¿½vï¿½ï¿½ï¿½ï¿½)
+#pragma pack()
+	uint32_t vmdCameraCount = 0;
+	fread(&vmdCameraCount, sizeof(vmdCameraCount), 1, fp);
+	vector<VMDCamera> cameraData(vmdCameraCount);
+	fread(cameraData.data(), sizeof(VMDCamera), vmdCameraCount, fp);
+
+	// ï¿½ï¿½ï¿½Cï¿½gï¿½Æ–ï¿½ï¿½fï¿½[ï¿½^
+	struct VMDLight {
+		uint32_t frameNo; // ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		XMFLOAT3 rgb; //ï¿½ï¿½ï¿½Cï¿½gï¿½F
+		XMFLOAT3 vec; //ï¿½ï¿½ï¿½ï¿½ï¿½xï¿½Nï¿½gï¿½ï¿½(ï¿½ï¿½ï¿½sï¿½ï¿½ï¿½ï¿½)
+	};
+
+	uint32_t vmdLightCount = 0;
+	fread(&vmdLightCount, sizeof(vmdLightCount), 1, fp);
+	vector<VMDLight> lights(vmdLightCount);
+	fread(lights.data(), sizeof(VMDLight), vmdLightCount, fp);
+
+#pragma pack(1)
+	// ï¿½Zï¿½ï¿½ï¿½tï¿½eï¿½fï¿½[ï¿½^
+	struct VMDSelfShadow { 
+		uint32_t frameNo; // ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		uint8_t mode; //ï¿½eï¿½ï¿½ï¿½[ï¿½h(0:ï¿½eï¿½È‚ï¿½ï¿½A1:ï¿½ï¿½ï¿½[ï¿½hï¿½Pï¿½A2:ï¿½ï¿½ï¿½[ï¿½hï¿½Q)
+		float distance; //ï¿½ï¿½ï¿½ï¿½
+	};
+#pragma pack()
+	uint32_t selfShadowCount = 0;
+	fread(&selfShadowCount, sizeof(selfShadowCount), 1, fp);
+	vector<VMDSelfShadow> selfShadowData(selfShadowCount);
+	fread(selfShadowData.data(), sizeof(VMDSelfShadow), selfShadowCount,fp);
+
+	//IKï¿½Iï¿½ï¿½ï¿½Iï¿½tï¿½Ø‚ï¿½Ö‚ï¿½è”
+	uint32_t ikSwitchCount=0;
+	fread(&ikSwitchCount, sizeof(ikSwitchCount), 1, fp);
+	//IKï¿½Ø‚ï¿½Ö‚ï¿½ï¿½Ìƒfï¿½[ï¿½^ï¿½\ï¿½ï¿½ï¿½Íï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÅAï¿½ï¿½ï¿½ï¿½ï¿½ÂØ‚ï¿½Ö‚ï¿½ï¿½æ‚¤ï¿½ï¿½
+	//ï¿½ï¿½ï¿½ÌƒLï¿½[ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Íï¿½ï¿½ï‚³ï¿½ï¿½Ü‚ï¿½ï¿½Bï¿½ï¿½ï¿½Ì’ï¿½ï¿½ÅØ‚ï¿½Ö‚ï¿½ï¿½ï¿½Â”\ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½
+	//IKï¿½Ì–ï¿½ï¿½Oï¿½Æ‚ï¿½ï¿½Ìƒtï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½×‚Ä“oï¿½^ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½Ô‚Å‚ï¿½ï¿½B
+	
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í‹Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä“Ç‚İï¿½ï¿½İ‚Ü‚ï¿½ï¿½Bï¿½Lï¿½[ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚Ìƒfï¿½[ï¿½^ï¿½Å‚ï¿½ï¿½ï¿½
+	//IKï¿½{ï¿½[ï¿½ï¿½(ï¿½ï¿½ï¿½Oï¿½ÅŒï¿½ï¿½ï¿½)ï¿½ï¿½ï¿½Æ‚ÉƒIï¿½ï¿½ï¿½Aï¿½Iï¿½tï¿½tï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½fï¿½[ï¿½^ï¿½Å‚ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½
+	//ï¿½\ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½å‚¤ï¿½B
+	_ikEnableData.resize(ikSwitchCount);
+	for (auto& ikEnable : _ikEnableData) {
+		//ï¿½Lï¿½[ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½È‚Ì‚Å‚Ü‚ï¿½ï¿½Íƒtï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ôï¿½ï¿½Ç‚İï¿½ï¿½ï¿½
+		fread(&ikEnable.frameNo, sizeof(ikEnable.frameNo), 1, fp);
+		//ï¿½ï¿½ï¿½É‰Âï¿½ï¿½tï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ígï¿½pï¿½ï¿½ï¿½È‚ï¿½ï¿½Ì‚ï¿½1ï¿½oï¿½Cï¿½gï¿½Vï¿½[ï¿½Nï¿½Å‚ï¿½ï¿½\ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½
+		uint8_t visibleFlg = 0;
+		fread(&visibleFlg, sizeof(visibleFlg), 1, fp);
+		//ï¿½ÎÛƒ{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½Ç‚İï¿½ï¿½ï¿½
+		uint32_t ikBoneCount = 0;
+		fread(&ikBoneCount, sizeof(ikBoneCount), 1, fp);
+		//ï¿½ï¿½ï¿½[ï¿½vï¿½ï¿½ï¿½Â‚Â–ï¿½ï¿½Oï¿½ï¿½ON/OFFï¿½ï¿½ï¿½ï¿½ï¿½æ“¾
+		for (int i = 0; i < ikBoneCount; ++i) {
+			char ikBoneName[20];
+			fread(ikBoneName, _countof(ikBoneName), 1, fp);
+			uint8_t flg = 0;
+			fread(&flg, sizeof(flg), 1, fp);
+			ikEnable.ikEnableTable[ikBoneName] = flg;
+		}
+	}
+	fclose(fp);
+
+	//VMDï¿½ÌƒLï¿½[ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½fï¿½[ï¿½^ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Û‚Égï¿½pï¿½ï¿½ï¿½ï¿½Lï¿½[ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½eï¿½[ï¿½uï¿½ï¿½ï¿½Ö•ÏŠï¿½
 	for (auto& f : keyframes) {
-		_motiondata[f.boneName].emplace_back(
-			KeyFrame(
-				f.frameNo, 
-				XMLoadFloat4(&f.quaternion),
-				XMFLOAT2((float)f.bezier[3]/127.0f,(float)f.bezier[7]/127.0f),
-				XMFLOAT2((float)f.bezier[11] / 127.0f, (float)f.bezier[15] / 127.0f)
-			));
+		_motiondata[f.boneName].emplace_back(KeyFrame(f.frameNo, XMLoadFloat4(&f.quaternion), f.location,
+			XMFLOAT2((float)f.bezier[3] / 127.0f, (float)f.bezier[7] / 127.0f),
+			XMFLOAT2((float)f.bezier[11] / 127.0f, (float)f.bezier[15] / 127.0f)));
+		_duration = std::max<unsigned int>(_duration, f.frameNo);
 	}
 
 	for (auto& motion : _motiondata) {
-		sort(motion.second.begin(),motion.second.end(),
-			[](const KeyFrame& lval,const KeyFrame& rval){
-				return lval.frameNo <= rval.frameNo;
-			});
+		sort(motion.second.begin(), motion.second.end(),
+			[](const KeyFrame& lval, const KeyFrame& rval) {
+			return lval.frameNo < rval.frameNo;
+		});
 	}
 
+	// Debug: show loaded motion data
+	OutputDebugStringA("=== VMD Motion Data Loaded ===\n");
 	for (auto& bonemotion : _motiondata) {
-		auto node = _boneNodeTable[bonemotion.first];
+		std::ostringstream oss;
+		oss << "VMD Bone: [" << bonemotion.first << "] frames=" << bonemotion.second.size() << std::endl;
+		OutputDebugStringA(oss.str().c_str());
+		
+		auto itBoneNode = _boneNodeTable.find(bonemotion.first);
+		if (itBoneNode == _boneNodeTable.end()) {
+			OutputDebugStringA("  -> NOT FOUND in model!\n");
+			continue;
+		}
+		OutputDebugStringA("  -> FOUND in model\n");
+		auto& node = itBoneNode->second;
 		auto& pos = node.startPos;
 		auto mat = XMMatrixTranslation(-pos.x, -pos.y, -pos.z)*
 			XMMatrixRotationQuaternion(bonemotion.second[0].quaternion)*
 			XMMatrixTranslation(pos.x, pos.y, pos.z);
 		_boneMatrices[node.boneIdx] = mat;
 	}
-	RecursiveMatrixMultipy(&_boneNodeTable["ƒZƒ“ƒ^["], XMMatrixIdentity());
+	
+	// Find center bone safely
+	auto centerIt = _boneNodeTable.find("ï¿½Zï¿½ï¿½ï¿½^ï¿½[");
+	if (centerIt != _boneNodeTable.end()) {
+		RecursiveMatrixMultipy(&centerIt->second, XMMatrixIdentity());
+	} else if (!_boneNodeAddressArray.empty() && _boneNodeAddressArray[0] != nullptr) {
+		RecursiveMatrixMultipy(_boneNodeAddressArray[0], XMMatrixIdentity());
+	}
 	copy(_boneMatrices.begin(), _boneMatrices.end(), _mappedMatrices + 1);
 
 }
 
-void 
+void
 PMDActor::PlayAnimation() {
 	_startTime = timeGetTime();
 }
-void 
+void
 PMDActor::MotionUpdate() {
 
-	auto elapsedTime = timeGetTime() - _startTime;//Œo‰ßŠÔ‚ğ‘ª‚é
+	auto elapsedTime = timeGetTime() - _startTime;//ï¿½oï¿½ßï¿½ï¿½Ô‚ğ‘ª‚ï¿½
 	unsigned int frameNo = 30 * (elapsedTime / 1000.0f);
+	if (frameNo > _duration) {
+		_startTime = timeGetTime();
+		frameNo = 0;
+	}
 
-
-	//s—ñî•ñƒNƒŠƒA(‚µ‚Ä‚È‚¢‚Æ‘OƒtƒŒ[ƒ€‚Ìƒ|[ƒY‚ªd‚ËŠ|‚¯‚³‚ê‚Äƒ‚ƒfƒ‹‚ª‰ó‚ê‚é)
+	//ï¿½sï¿½ï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½A(ï¿½ï¿½ï¿½Ä‚È‚ï¿½ï¿½Æ‘Oï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ìƒ|ï¿½[ï¿½Yï¿½ï¿½ï¿½dï¿½ËŠ|ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Äƒï¿½ï¿½fï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
 	std::fill(_boneMatrices.begin(), _boneMatrices.end(), XMMatrixIdentity());
 
-	//ƒ‚[ƒVƒ‡ƒ“ƒf[ƒ^XV
+	//ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½fï¿½[ï¿½^ï¿½Xï¿½V
+	static bool debugOnce = true;
 	for (auto& bonemotion : _motiondata) {
-		auto node = _boneNodeTable[bonemotion.first];
-		//‡’v‚·‚é‚à‚Ì‚ğ’T‚·
+		auto& boneName = bonemotion.first;
+		auto itBoneNode = _boneNodeTable.find(boneName);
+		if (itBoneNode == _boneNodeTable.end()) {
+			if (debugOnce) {
+				std::ostringstream oss;
+				oss << "Motion bone NOT found: " << boneName << std::endl;
+				OutputDebugStringA(oss.str().c_str());
+			}
+			continue;
+		}
+		if (debugOnce) {
+			std::ostringstream oss;
+			oss << "Motion bone FOUND: " << boneName << " idx=" << itBoneNode->second.boneIdx << std::endl;
+			OutputDebugStringA(oss.str().c_str());
+		}
+		auto node = itBoneNode->second;
+
+
+		//ï¿½ï¿½ï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ï¿½Tï¿½ï¿½
 		auto keyframes = bonemotion.second;
 
-		auto rit=find_if(keyframes.rbegin(), keyframes.rend(), [frameNo](const KeyFrame& keyframe) {
+		auto rit = find_if(keyframes.rbegin(), keyframes.rend(), [frameNo](const KeyFrame& keyframe) {
 			return keyframe.frameNo <= frameNo;
 		});
-		if (rit == keyframes.rend())continue;//‡’v‚·‚é‚à‚Ì‚ª‚È‚¯‚ê‚Î”ò‚Î‚·
-		XMMATRIX rotation;
+		if (rit == keyframes.rend())continue;//ï¿½ï¿½ï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½È‚ï¿½ï¿½ï¿½Î”ï¿½Î‚ï¿½
+		XMMATRIX rotation = XMMatrixIdentity();
+		XMVECTOR offset = XMLoadFloat3(&rit->offset);
 		auto it = rit.base();
 		if (it != keyframes.end()) {
-		auto t = static_cast<float>(frameNo - rit->frameNo) / 
+			auto t = static_cast<float>(frameNo - rit->frameNo) /
 				static_cast<float>(it->frameNo - rit->frameNo);
-		t = GetYFromXOnBezier(t, it->p1, it->p2, 12);
-
+			t = GetYFromXOnBezier(t, it->p1, it->p2, 12);
 			rotation = XMMatrixRotationQuaternion(
-						XMQuaternionSlerp(rit->quaternion,it->quaternion,t)
-					);
+				XMQuaternionSlerp(rit->quaternion, it->quaternion, t)
+			);
+			offset = XMVectorLerp(offset, XMLoadFloat3(&it->offset), t);
 		}
 		else {
-			rotation=XMMatrixRotationQuaternion(rit->quaternion);
+			rotation = XMMatrixRotationQuaternion(rit->quaternion);
 		}
 
 		auto& pos = node.startPos;
-		auto mat = XMMatrixTranslation(-pos.x, -pos.y, -pos.z)* //Œ´“_‚É–ß‚µ
-			rotation* //‰ñ“]
-			XMMatrixTranslation(pos.x, pos.y, pos.z);//Œ³‚ÌÀ•W‚É–ß‚·
-		_boneMatrices[node.boneIdx] = mat;
+		auto mat = XMMatrixTranslation(-pos.x, -pos.y, -pos.z)*//ï¿½ï¿½ï¿½_ï¿½É–ß‚ï¿½
+			rotation*//ï¿½ï¿½]
+			XMMatrixTranslation(pos.x, pos.y, pos.z);//ï¿½ï¿½ï¿½Ìï¿½ï¿½Wï¿½É–ß‚ï¿½
+		_boneMatrices[node.boneIdx] = mat * XMMatrixTranslationFromVector(offset);
 	}
-	RecursiveMatrixMultipy(&_boneNodeTable["ƒZƒ“ƒ^["], XMMatrixIdentity());
+	// Find center bone - try to find it properly
+	auto centerIt = _boneNodeTable.find("ï¿½Zï¿½ï¿½ï¿½^ï¿½[");
+	if (centerIt != _boneNodeTable.end()) {
+		RecursiveMatrixMultipy(&centerIt->second, XMMatrixIdentity());
+	} else {
+		// Debug: print all bone names to find the center bone
+		if (debugOnce) {
+			OutputDebugStringA("=== CENTER BONE NOT FOUND! Listing all bones: ===\n");
+			for (auto& bone : _boneNodeTable) {
+				std::ostringstream oss;
+				oss << "Bone: [" << bone.first << "] idx=" << bone.second.boneIdx << std::endl;
+				OutputDebugStringA(oss.str().c_str());
+			}
+		}
+		// Try to find a bone at index 0 (usually root/center)
+		if (!_boneNodeAddressArray.empty() && _boneNodeAddressArray[0] != nullptr) {
+			RecursiveMatrixMultipy(_boneNodeAddressArray[0], XMMatrixIdentity());
+		}
+	}
+
+	IKSolve(frameNo);
+
+	debugOnce = false;
 	copy(_boneMatrices.begin(), _boneMatrices.end(), _mappedMatrices + 1);
+}
+
+void
+PMDActor::IKSolve(int frameNo) {
+	//ï¿½ï¿½ï¿½Â‚ï¿½ï¿½Ì‹tï¿½ï¿½ï¿½çŒŸï¿½ï¿½
+	auto it=find_if(_ikEnableData.rbegin(),_ikEnableData.rend(),
+		[frameNo](const VMDIKEnable& ikenable) {
+			return ikenable.frameNo <= frameNo;
+		});
+	//ï¿½Ü‚ï¿½ï¿½ï¿½IKï¿½Ìƒ^ï¿½[ï¿½Qï¿½bï¿½gï¿½{ï¿½[ï¿½ï¿½ï¿½ğ“®‚ï¿½ï¿½ï¿½
+	for (auto& ik : _ikData) {//IKï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½ß‚Ìƒï¿½ï¿½[ï¿½v
+		if (it != _ikEnableData.rend()) {
+			auto ikEnableIt = it->ikEnableTable.find(_boneNameArray[ik.boneIdx]);
+			if (ikEnableIt != it->ikEnableTable.end()) {
+				if (!ikEnableIt->second) {//ï¿½ï¿½ï¿½ï¿½OFFï¿½È‚ï¿½Å‚ï¿½ï¿½Ø‚ï¿½Ü‚ï¿½
+					continue;
+				}
+			}
+		}
+		auto childrenNodesCount = ik.nodeIdxes.size();
+		switch (childrenNodesCount) {
+		case 0://ï¿½Ô‚Ìƒ{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½0(ï¿½ï¿½ï¿½è‚¦ï¿½È‚ï¿½)
+			assert(0);
+			continue;
+		case 1://ï¿½Ô‚Ìƒ{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½1ï¿½Ì‚Æ‚ï¿½ï¿½ï¿½LookAt
+			SolveLookAt(ik);
+			break;
+		case 2://ï¿½Ô‚Ìƒ{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½2ï¿½Ì‚Æ‚ï¿½ï¿½Í—]ï¿½ï¿½ï¿½è—IK
+			SolveCosineIK(ik);
+			break;
+		default://3ï¿½Èï¿½Ìï¿½ï¿½ï¿½CCD-IK
+			SolveCCDIK(ik);
+		}
+	}
 }
 
 HRESULT
 PMDActor::LoadPMDFile(const char* path) {
-	//PMDƒwƒbƒ_\‘¢‘Ì
+	//PMDï¿½wï¿½bï¿½_ï¿½\ï¿½ï¿½ï¿½ï¿½
 	struct PMDHeader {
-		float version; //—áF00 00 80 3F == 1.00
-		char model_name[20];//ƒ‚ƒfƒ‹–¼
-		char comment[256];//ƒ‚ƒfƒ‹ƒRƒƒ“ƒg
+		float version; //ï¿½ï¿½F00 00 80 3F == 1.00
+		char model_name[20];//ï¿½ï¿½ï¿½fï¿½ï¿½ï¿½ï¿½
+		char comment[256];//ï¿½ï¿½ï¿½fï¿½ï¿½ï¿½Rï¿½ï¿½ï¿½ï¿½ï¿½g
 	};
 	char signature[3];
 	PMDHeader pmdheader = {};
@@ -226,43 +665,43 @@ PMDActor::LoadPMDFile(const char* path) {
 
 	auto fp = fopen(strModelPath.c_str(), "rb");
 	if (fp == nullptr) {
-		//ƒGƒ‰[ˆ—
+		//ï¿½Gï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½
 		assert(0);
 		return ERROR_FILE_NOT_FOUND;
 	}
 	fread(signature, sizeof(signature), 1, fp);
 	fread(&pmdheader, sizeof(pmdheader), 1, fp);
 
-	unsigned int vertNum;//’¸“_”
+	unsigned int vertNum;//ï¿½ï¿½ï¿½_ï¿½ï¿½
 	fread(&vertNum, sizeof(vertNum), 1, fp);
 
 
-#pragma pack(1)//‚±‚±‚©‚ç1ƒoƒCƒgƒpƒbƒLƒ“ƒOcƒAƒ‰ƒCƒƒ“ƒg‚Í”­¶‚µ‚È‚¢
-	//PMDƒ}ƒeƒŠƒAƒ‹\‘¢‘Ì
+#pragma pack(1)//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½1ï¿½oï¿½Cï¿½gï¿½pï¿½bï¿½Lï¿½ï¿½ï¿½Oï¿½cï¿½Aï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½gï¿½Í”ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½
+	//PMDï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½
 	struct PMDMaterial {
-		XMFLOAT3 diffuse; //ƒfƒBƒtƒ…[ƒYF
-		float alpha; // ƒfƒBƒtƒ…[ƒYƒ¿
-		float specularity;//ƒXƒyƒLƒ…ƒ‰‚Ì‹­‚³(æZ’l)
-		XMFLOAT3 specular; //ƒXƒyƒLƒ…ƒ‰F
-		XMFLOAT3 ambient; //ƒAƒ“ƒrƒGƒ“ƒgF
-		unsigned char toonIdx; //ƒgƒD[ƒ“”Ô†(Œãq)
-		unsigned char edgeFlg;//ƒ}ƒeƒŠƒAƒ‹–ˆ‚Ì—ÖŠsüƒtƒ‰ƒO
-		//2ƒoƒCƒg‚ÌƒpƒfƒBƒ“ƒO‚ª”­¶II
-		unsigned int indicesNum; //‚±‚Ìƒ}ƒeƒŠƒAƒ‹‚ªŠ„‚è“–‚½‚éƒCƒ“ƒfƒbƒNƒX”
-		char texFilePath[20]; //ƒeƒNƒXƒ`ƒƒƒtƒ@ƒCƒ‹–¼(ƒvƒ‰ƒXƒAƒ‹ƒtƒ@cŒãq)
-	};//70ƒoƒCƒg‚Ì‚Í‚¸c‚Å‚àƒpƒfƒBƒ“ƒO‚ª”­¶‚·‚é‚½‚ß72ƒoƒCƒg
-#pragma pack()//1ƒoƒCƒgƒpƒbƒLƒ“ƒO‰ğœ
+		XMFLOAT3 diffuse; //ï¿½fï¿½Bï¿½tï¿½ï¿½ï¿½[ï¿½Yï¿½F
+		float alpha; // ï¿½fï¿½Bï¿½tï¿½ï¿½ï¿½[ï¿½Yï¿½ï¿½
+		float specularity;//ï¿½Xï¿½yï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½Ì‹ï¿½ï¿½ï¿½(ï¿½ï¿½Zï¿½l)
+		XMFLOAT3 specular; //ï¿½Xï¿½yï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½F
+		XMFLOAT3 ambient; //ï¿½Aï¿½ï¿½ï¿½rï¿½Gï¿½ï¿½ï¿½gï¿½F
+		unsigned char toonIdx; //ï¿½gï¿½Dï¿½[ï¿½ï¿½ï¿½Ôï¿½(ï¿½ï¿½q)
+		unsigned char edgeFlg;//ï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½Ì—ÖŠsï¿½ï¿½ï¿½tï¿½ï¿½ï¿½O
+		//2ï¿½oï¿½Cï¿½gï¿½Ìƒpï¿½fï¿½Bï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Iï¿½I
+		unsigned int indicesNum; //ï¿½ï¿½ï¿½Ìƒ}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½è“–ï¿½ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½ï¿½
+		char texFilePath[20]; //ï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½(ï¿½vï¿½ï¿½ï¿½Xï¿½Aï¿½ï¿½ï¿½tï¿½@ï¿½cï¿½ï¿½q)
+	};//70ï¿½oï¿½Cï¿½gï¿½Ì‚Í‚ï¿½ï¿½cï¿½Å‚ï¿½ï¿½pï¿½fï¿½Bï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½é‚½ï¿½ï¿½72ï¿½oï¿½Cï¿½g
+#pragma pack()//1ï¿½oï¿½Cï¿½gï¿½pï¿½bï¿½Lï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½
 
-	constexpr unsigned int pmdvertex_size = 38;//’¸“_1‚Â‚ ‚½‚è‚ÌƒTƒCƒY
-	std::vector<unsigned char> vertices(vertNum*pmdvertex_size);//ƒoƒbƒtƒ@Šm•Û
-	fread(vertices.data(), vertices.size(), 1, fp);//ˆê‹C‚É“Ç‚İ‚İ
+	constexpr unsigned int pmdvertex_size = 38;//ï¿½ï¿½ï¿½_1ï¿½Â‚ï¿½ï¿½ï¿½ï¿½ï¿½ÌƒTï¿½Cï¿½Y
+	std::vector<unsigned char> vertices(vertNum*pmdvertex_size);//ï¿½oï¿½bï¿½tï¿½@ï¿½mï¿½ï¿½
+	fread(vertices.data(), vertices.size(), 1, fp);//ï¿½ï¿½Cï¿½É“Ç‚İï¿½ï¿½ï¿½
 
-	unsigned int indicesNum;//ƒCƒ“ƒfƒbƒNƒX”
+	unsigned int indicesNum;//ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½ï¿½
 	fread(&indicesNum, sizeof(indicesNum), 1, fp);//
-
 	auto heapProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
 	auto resDesc = CD3DX12_RESOURCE_DESC::Buffer(vertices.size());
-	//UPLOAD(Šm•Û‚Í‰Â”\)
+
+	//UPLOAD(ï¿½mï¿½Û‚Í‰Â”\)
 	auto result = _dx12.Device()->CreateCommittedResource(
 		&heapProp,
 		D3D12_HEAP_FLAG_NONE,
@@ -277,17 +716,17 @@ PMDActor::LoadPMDFile(const char* path) {
 	_vb->Unmap(0, nullptr);
 
 
-	_vbView.BufferLocation = _vb->GetGPUVirtualAddress();//ƒoƒbƒtƒ@‚Ì‰¼‘zƒAƒhƒŒƒX
-	_vbView.SizeInBytes = vertices.size();//‘SƒoƒCƒg”
-	_vbView.StrideInBytes = pmdvertex_size;//1’¸“_‚ ‚½‚è‚ÌƒoƒCƒg”
+	_vbView.BufferLocation = _vb->GetGPUVirtualAddress();//ï¿½oï¿½bï¿½tï¿½@ï¿½Ì‰ï¿½ï¿½zï¿½Aï¿½hï¿½ï¿½ï¿½X
+	_vbView.SizeInBytes = vertices.size();//ï¿½Sï¿½oï¿½Cï¿½gï¿½ï¿½
+	_vbView.StrideInBytes = pmdvertex_size;//1ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìƒoï¿½Cï¿½gï¿½ï¿½
 
 	std::vector<unsigned short> indices(indicesNum);
-	fread(indices.data(), indices.size() * sizeof(indices[0]), 1, fp);//ˆê‹C‚É“Ç‚İ‚İ
+	fread(indices.data(), indices.size() * sizeof(indices[0]), 1, fp);//ï¿½ï¿½Cï¿½É“Ç‚İï¿½ï¿½ï¿½
 
 	heapProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
 	resDesc = CD3DX12_RESOURCE_DESC::Buffer(indices.size() * sizeof(indices[0]));
-	//İ’è‚ÍAƒoƒbƒtƒ@‚ÌƒTƒCƒYˆÈŠO’¸“_ƒoƒbƒtƒ@‚Ìİ’è‚ğg‚¢‚Ü‚í‚µ‚Ä
-	//OK‚¾‚Æv‚¢‚Ü‚·B
+	//ï¿½İ’ï¿½ÍAï¿½oï¿½bï¿½tï¿½@ï¿½ÌƒTï¿½Cï¿½Yï¿½ÈŠOï¿½ï¿½ï¿½_ï¿½oï¿½bï¿½tï¿½@ï¿½Ìİ’ï¿½ï¿½ï¿½gï¿½ï¿½ï¿½Ü‚í‚µï¿½ï¿½
+	//OKï¿½ï¿½ï¿½Ævï¿½ï¿½ï¿½Ü‚ï¿½ï¿½B
 	result = _dx12.Device()->CreateCommittedResource(
 		&heapProp,
 		D3D12_HEAP_FLAG_NONE,
@@ -296,14 +735,14 @@ PMDActor::LoadPMDFile(const char* path) {
 		nullptr,
 		IID_PPV_ARGS(_ib.ReleaseAndGetAddressOf()));
 
-	//ì‚Á‚½ƒoƒbƒtƒ@‚ÉƒCƒ“ƒfƒbƒNƒXƒf[ƒ^‚ğƒRƒs[
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½oï¿½bï¿½tï¿½@ï¿½ÉƒCï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½fï¿½[ï¿½^ï¿½ï¿½ï¿½Rï¿½sï¿½[
 	unsigned short* mappedIdx = nullptr;
 	_ib->Map(0, nullptr, (void**)&mappedIdx);
 	std::copy(indices.begin(), indices.end(), mappedIdx);
 	_ib->Unmap(0, nullptr);
 
 
-	//ƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@ƒrƒ…[‚ğì¬
+	//ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½oï¿½bï¿½tï¿½@ï¿½rï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ì¬
 	_ibView.BufferLocation = _ib->GetGPUVirtualAddress();
 	_ibView.Format = DXGI_FORMAT_R16_UINT;
 	_ibView.SizeInBytes = indices.size() * sizeof(indices[0]);
@@ -318,7 +757,7 @@ PMDActor::LoadPMDFile(const char* path) {
 
 	std::vector<PMDMaterial> pmdMaterials(materialNum);
 	fread(pmdMaterials.data(), pmdMaterials.size() * sizeof(PMDMaterial), 1, fp);
-	//ƒRƒs[
+	//ï¿½Rï¿½sï¿½[
 	for (int i = 0; i < pmdMaterials.size(); ++i) {
 		_materials[i].indicesNum = pmdMaterials[i].indicesNum;
 		_materials[i].material.diffuse = pmdMaterials[i].diffuse;
@@ -330,7 +769,7 @@ PMDActor::LoadPMDFile(const char* path) {
 	}
 
 	for (int i = 0; i < pmdMaterials.size(); ++i) {
-		//ƒgƒD[ƒ“ƒŠƒ\[ƒX‚Ì“Ç‚İ‚İ
+		//ï¿½gï¿½Dï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½[ï¿½Xï¿½Ì“Ç‚İï¿½ï¿½ï¿½
 		char toonFilePath[32];
 		sprintf(toonFilePath, "toon/toon%02d.bmp", pmdMaterials[i].toonIdx + 1);
 		_toonResources[i] = _dx12.GetTextureByPath(toonFilePath);
@@ -343,7 +782,7 @@ PMDActor::LoadPMDFile(const char* path) {
 		string texFileName = pmdMaterials[i].texFilePath;
 		string sphFileName = "";
 		string spaFileName = "";
-		if (count(texFileName.begin(), texFileName.end(), '*') > 0) {//ƒXƒvƒŠƒbƒ^‚ª‚ ‚é
+		if (count(texFileName.begin(), texFileName.end(), '*') > 0) {//ï¿½Xï¿½vï¿½ï¿½ï¿½bï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			auto namepair = SplitFileName(texFileName);
 			if (GetExtension(namepair.first) == "sph") {
 				texFileName = namepair.second;
@@ -376,7 +815,7 @@ PMDActor::LoadPMDFile(const char* path) {
 				texFileName = pmdMaterials[i].texFilePath;
 			}
 		}
-		//ƒ‚ƒfƒ‹‚ÆƒeƒNƒXƒ`ƒƒƒpƒX‚©‚çƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚©‚ç‚ÌƒeƒNƒXƒ`ƒƒƒpƒX‚ğ“¾‚é
+		//ï¿½ï¿½ï¿½fï¿½ï¿½ï¿½Æƒeï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½pï¿½Xï¿½ï¿½ï¿½ï¿½Aï¿½vï¿½ï¿½ï¿½Pï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìƒeï¿½Nï¿½Xï¿½`ï¿½ï¿½ï¿½pï¿½Xï¿½ğ“¾‚ï¿½
 		if (texFileName != "") {
 			auto texFilePath = GetTexturePathFromModelAndTexPath(strModelPath, texFileName.c_str());
 			_textureResources[i] = _dx12.GetTextureByPath(texFilePath.c_str());
@@ -394,53 +833,109 @@ PMDActor::LoadPMDFile(const char* path) {
 	unsigned short boneNum = 0;
 	fread(&boneNum, sizeof(boneNum), 1, fp);
 #pragma pack(1)
-	//“Ç‚İ‚İ—pƒ{[ƒ“\‘¢‘Ì
+	//ï¿½Ç‚İï¿½ï¿½İ—pï¿½{ï¿½[ï¿½ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½
 	struct Bone {
-		char boneName[20];//ƒ{[ƒ“–¼
-		unsigned short parentNo;//eƒ{[ƒ“”Ô†
-		unsigned short nextNo;//æ’[‚Ìƒ{[ƒ“”Ô†
-		unsigned char type;//ƒ{[ƒ“í•Ê
-		unsigned short ikBoneNo;//IKƒ{[ƒ“”Ô†
-		XMFLOAT3 pos;//ƒ{[ƒ“‚ÌŠî€“_À•W
+		char boneName[20];//ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½
+		unsigned short parentNo;//ï¿½eï¿½{ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		unsigned short nextNo;//ï¿½ï¿½[ï¿½Ìƒ{ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		unsigned char type;//ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½
+		unsigned short ikBoneNo;//IKï¿½{ï¿½[ï¿½ï¿½ï¿½Ôï¿½
+		XMFLOAT3 pos;//ï¿½{ï¿½[ï¿½ï¿½ï¿½ÌŠî€ï¿½_ï¿½ï¿½ï¿½W
 	};
 #pragma pack()
 	vector<Bone> pmdBones(boneNum);
 	fread(pmdBones.data(), sizeof(Bone), boneNum, fp);
+
+
+	uint16_t ikNum = 0;
+	fread(&ikNum, sizeof(ikNum), 1, fp);
+
+	_ikData.resize(ikNum);
+	for (auto& ik : _ikData) {
+		fread(&ik.boneIdx, sizeof(ik.boneIdx), 1, fp);
+		fread(&ik.targetIdx, sizeof(ik.targetIdx), 1, fp);
+		uint8_t chainLen = 0;
+		fread(&chainLen, sizeof(chainLen), 1, fp);
+		ik.nodeIdxes.resize(chainLen);
+		fread(&ik.iterations, sizeof(ik.iterations), 1, fp);
+		fread(&ik.limit, sizeof(ik.limit), 1, fp);
+		if (chainLen == 0)continue;//ï¿½Ôƒmï¿½[ï¿½hï¿½ï¿½ï¿½ï¿½0ï¿½È‚ï¿½Î‚ï¿½ï¿½ï¿½ï¿½ÅIï¿½ï¿½ï¿½
+		fread(ik.nodeIdxes.data(), sizeof(ik.nodeIdxes[0]), chainLen, fp);
+	}
+
 	fclose(fp);
 
-	//ƒCƒ“ƒfƒbƒNƒX‚Æ–¼‘O‚Ì‘Î‰ŠÖŒW\’z‚Ì‚½‚ß‚ÉŒã‚Åg‚¤
-	vector<string> boneNames(pmdBones.size());
-	//ƒ{[ƒ“ƒm[ƒhƒ}ƒbƒv‚ğì‚é
+	//ï¿½Ç‚İï¿½ï¿½İŒï¿½Ìï¿½ï¿½ï¿½
+
+	_boneNameArray.resize(pmdBones.size());
+	_boneNodeAddressArray.resize(pmdBones.size());
+	//ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½z
+	//ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½Æ–ï¿½ï¿½Oï¿½Ì‘Î‰ï¿½ï¿½ÖŒWï¿½\ï¿½zï¿½Ì‚ï¿½ï¿½ß‚ÉŒï¿½Ågï¿½ï¿½
+	//ï¿½{ï¿½[ï¿½ï¿½ï¿½mï¿½[ï¿½hï¿½}ï¿½bï¿½vï¿½ï¿½ï¿½ï¿½ï¿½
+	_kneeIdxes.clear();
 	for (int idx = 0; idx < pmdBones.size(); ++idx) {
 		auto& pb = pmdBones[idx];
-		boneNames[idx] = pb.boneName;
 		auto& node = _boneNodeTable[pb.boneName];
 		node.boneIdx = idx;
 		node.startPos = pb.pos;
+		node.boneType = pb.type;
+		node.parentBone = pb.parentNo;
+		node.ikParentBone = pb.ikBoneNo;
+		//ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â‚·ï¿½ï¿½ï¿½æ‚¤ï¿½ï¿½
+		_boneNameArray[idx] = pb.boneName;
+		_boneNodeAddressArray[idx] = &node;
+		string boneName = pb.boneName;
+		if (boneName.find("ï¿½Ğ‚ï¿½") != std::string::npos) {
+			_kneeIdxes.emplace_back(idx);
+		}
 	}
-	//eqŠÖŒW‚ğ\’z‚·‚é
+	//ï¿½cï¿½ï¿½ï¿½[ï¿½eï¿½qï¿½ÖŒWï¿½ï¿½ï¿½\ï¿½zï¿½ï¿½ï¿½ï¿½
 	for (auto& pb : pmdBones) {
-		//eƒCƒ“ƒfƒbƒNƒX‚ğƒ`ƒFƒbƒN(‚ ‚è“¾‚È‚¢”Ô†‚È‚ç”ò‚Î‚·)
+		//ï¿½eï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½ï¿½ï¿½`ï¿½Fï¿½bï¿½N(ï¿½ï¿½ï¿½è“¾ï¿½È‚ï¿½ï¿½Ôï¿½ï¿½È‚ï¿½ï¿½Î‚ï¿½)
 		if (pb.parentNo >= pmdBones.size()) {
 			continue;
 		}
-		auto parentName = boneNames[pb.parentNo];
+		auto parentName = _boneNameArray[pb.parentNo];
 		_boneNodeTable[parentName].children.emplace_back(&_boneNodeTable[pb.boneName]);
 	}
+
+	//ï¿½{ï¿½[ï¿½ï¿½ï¿½\ï¿½z
 	_boneMatrices.resize(pmdBones.size());
-	
-	//ƒ{[ƒ“‚ğ‚·‚×‚Ä‰Šú‰»‚·‚éB
+	//ï¿½{ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×‚Äï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
 	std::fill(_boneMatrices.begin(), _boneMatrices.end(), XMMatrixIdentity());
+
+
+
+	//IKï¿½fï¿½oï¿½bï¿½Oï¿½p
+	auto getNameFromIdx = [&](uint16_t idx)->string {
+		auto it = find_if(_boneNodeTable.begin(), _boneNodeTable.end(), [idx](const pair<string, BoneNode>& obj) {
+			return obj.second.boneIdx == idx;
+		});
+		if (it != _boneNodeTable.end()) {
+			return it->first;
+		}
+		else {
+			return "";
+		}
+	};
+	for (auto& ik : _ikData) {
+		std::ostringstream oss;
+		oss << "IKï¿½{ï¿½[ï¿½ï¿½ï¿½Ôï¿½=" << ik.boneIdx << ":" << getNameFromIdx(ik.boneIdx) << endl;
+		for (auto& node : ik.nodeIdxes) {
+			oss << "\tï¿½mï¿½[ï¿½hï¿½{ï¿½[ï¿½ï¿½=" << node << ":" << getNameFromIdx(node) << endl;
+		}
+		OutputDebugStringA(oss.str().c_str());
+	}
 }
 
-HRESULT 
+HRESULT
 PMDActor::CreateTransformView() {
-	//GPUƒoƒbƒtƒ@ì¬
+	//GPUï¿½oï¿½bï¿½tï¿½@ï¿½ì¬
 	auto buffSize = sizeof(XMMATRIX)*(1 + _boneMatrices.size());
 	buffSize = (buffSize + 0xff)&~0xff;
+
 	auto heapProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
 	auto resDesc = CD3DX12_RESOURCE_DESC::Buffer(buffSize);
-
 	auto result = _dx12.Device()->CreateCommittedResource(
 		&heapProp,
 		D3D12_HEAP_FLAG_NONE,
@@ -454,23 +949,23 @@ PMDActor::CreateTransformView() {
 		return result;
 	}
 
-	//ƒ}ƒbƒv‚ÆƒRƒs[
+	//ï¿½}ï¿½bï¿½vï¿½ÆƒRï¿½sï¿½[
 	result = _transformBuff->Map(0, nullptr, (void**)&_mappedMatrices);
 	if (FAILED(result)) {
 		assert(SUCCEEDED(result));
 		return result;
 	}
 	_mappedMatrices[0] = _transform.world;
-	std::copy(_boneMatrices.begin() ,_boneMatrices.end(),_mappedMatrices+1);
+	std::copy(_boneMatrices.begin(), _boneMatrices.end(), _mappedMatrices + 1);
 
-	//ƒrƒ…[‚Ìì¬
+	//ï¿½rï¿½ï¿½ï¿½[ï¿½Ìì¬
 	D3D12_DESCRIPTOR_HEAP_DESC transformDescHeapDesc = {};
-	transformDescHeapDesc.NumDescriptors = 1;//‚Æ‚è‚ ‚¦‚¸ƒ[ƒ‹ƒh‚Ğ‚Æ‚Â
+	transformDescHeapDesc.NumDescriptors = 1;//ï¿½Æ‚è‚ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½Ğ‚Æ‚ï¿½
 	transformDescHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 	transformDescHeapDesc.NodeMask = 0;
 
-	transformDescHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;//ƒfƒXƒNƒŠƒvƒ^ƒq[ƒví•Ê
-	result = _dx12.Device()->CreateDescriptorHeap(&transformDescHeapDesc, IID_PPV_ARGS(_transformHeap.ReleaseAndGetAddressOf()));//¶¬
+	transformDescHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;//ï¿½fï¿½Xï¿½Nï¿½ï¿½ï¿½vï¿½^ï¿½qï¿½[ï¿½vï¿½ï¿½ï¿½
+	result = _dx12.Device()->CreateDescriptorHeap(&transformDescHeapDesc, IID_PPV_ARGS(_transformHeap.ReleaseAndGetAddressOf()));//ï¿½ï¿½ï¿½ï¿½
 	if (FAILED(result)) {
 		assert(SUCCEEDED(result));
 		return result;
@@ -486,11 +981,11 @@ PMDActor::CreateTransformView() {
 
 HRESULT
 PMDActor::CreateMaterialData() {
-	//ƒ}ƒeƒŠƒAƒ‹ƒoƒbƒtƒ@‚ğì¬
+	//ï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½oï¿½bï¿½tï¿½@ï¿½ï¿½ï¿½ì¬
 	auto materialBuffSize = sizeof(MaterialForHlsl);
 	materialBuffSize = (materialBuffSize + 0xff)&~0xff;
 	auto heapProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
-	auto resDesc = CD3DX12_RESOURCE_DESC::Buffer(materialBuffSize * _materials.size());//–Ü‘Ì‚È‚¢‚¯‚Çd•û‚È‚¢‚Å‚·‚Ë
+	auto resDesc = CD3DX12_RESOURCE_DESC::Buffer(materialBuffSize * _materials.size());//ï¿½Ü‘Ì‚È‚ï¿½ï¿½ï¿½ï¿½Çdï¿½ï¿½ï¿½È‚ï¿½ï¿½Å‚ï¿½ï¿½ï¿½
 	auto result = _dx12.Device()->CreateCommittedResource(
 		&heapProp,
 		D3D12_HEAP_FLAG_NONE,
@@ -504,7 +999,7 @@ PMDActor::CreateMaterialData() {
 		return result;
 	}
 
-	//ƒ}ƒbƒvƒ}ƒeƒŠƒAƒ‹‚ÉƒRƒs[
+	//ï¿½}ï¿½bï¿½vï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ÉƒRï¿½sï¿½[
 	char* mapMaterial = nullptr;
 	result = _materialBuff->Map(0, nullptr, (void**)&mapMaterial);
 	if (FAILED(result)) {
@@ -512,8 +1007,8 @@ PMDActor::CreateMaterialData() {
 		return result;
 	}
 	for (auto& m : _materials) {
-		*((MaterialForHlsl*)mapMaterial) = m.material;//ƒf[ƒ^ƒRƒs[
-		mapMaterial += materialBuffSize;//Ÿ‚ÌƒAƒ‰ƒCƒƒ“ƒgˆÊ’u‚Ü‚Åi‚ß‚é
+		*((MaterialForHlsl*)mapMaterial) = m.material;//ï¿½fï¿½[ï¿½^ï¿½Rï¿½sï¿½[
+		mapMaterial += materialBuffSize;//ï¿½ï¿½ï¿½ÌƒAï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½gï¿½Ê’uï¿½Ü‚Åiï¿½ß‚ï¿½
 	}
 	_materialBuff->Unmap(0, nullptr);
 
@@ -522,15 +1017,15 @@ PMDActor::CreateMaterialData() {
 }
 
 
-HRESULT 
+HRESULT
 PMDActor::CreateMaterialAndTextureView() {
 	D3D12_DESCRIPTOR_HEAP_DESC materialDescHeapDesc = {};
-	materialDescHeapDesc.NumDescriptors = _materials.size() * 5;//ƒ}ƒeƒŠƒAƒ‹”‚Ô‚ñ(’è”1‚ÂAƒeƒNƒXƒ`ƒƒ3‚Â)
+	materialDescHeapDesc.NumDescriptors = _materials.size() * 5;//ï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½Ô‚ï¿½(ï¿½è”1ï¿½ÂAï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½3ï¿½ï¿½)
 	materialDescHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 	materialDescHeapDesc.NodeMask = 0;
 
-	materialDescHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;//ƒfƒXƒNƒŠƒvƒ^ƒq[ƒví•Ê
-	auto result = _dx12.Device()->CreateDescriptorHeap(&materialDescHeapDesc, IID_PPV_ARGS(_materialHeap.ReleaseAndGetAddressOf()));//¶¬
+	materialDescHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;//ï¿½fï¿½Xï¿½Nï¿½ï¿½ï¿½vï¿½^ï¿½qï¿½[ï¿½vï¿½ï¿½ï¿½
+	auto result = _dx12.Device()->CreateDescriptorHeap(&materialDescHeapDesc, IID_PPV_ARGS(_materialHeap.ReleaseAndGetAddressOf()));//ï¿½ï¿½ï¿½ï¿½
 	if (FAILED(result)) {
 		assert(SUCCEEDED(result));
 		return result;
@@ -540,15 +1035,15 @@ PMDActor::CreateMaterialAndTextureView() {
 	D3D12_CONSTANT_BUFFER_VIEW_DESC matCBVDesc = {};
 	matCBVDesc.BufferLocation = _materialBuff->GetGPUVirtualAddress();
 	matCBVDesc.SizeInBytes = materialBuffSize;
-	
+
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
-	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;//Œãq
-	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;//2DƒeƒNƒXƒ`ƒƒ
-	srvDesc.Texture2D.MipLevels = 1;//ƒ~ƒbƒvƒ}ƒbƒv‚Íg—p‚µ‚È‚¢‚Ì‚Å1
+	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;//ï¿½ï¿½q
+	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;//2Dï¿½eï¿½Nï¿½Xï¿½`ï¿½ï¿½
+	srvDesc.Texture2D.MipLevels = 1;//ï¿½~ï¿½bï¿½vï¿½}ï¿½bï¿½vï¿½Ígï¿½pï¿½ï¿½ï¿½È‚ï¿½ï¿½Ì‚ï¿½1
 	CD3DX12_CPU_DESCRIPTOR_HANDLE matDescHeapH(_materialHeap->GetCPUDescriptorHandleForHeapStart());
 	auto incSize = _dx12.Device()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	for (int i = 0; i < _materials.size(); ++i) {
-		//ƒ}ƒeƒŠƒAƒ‹ŒÅ’èƒoƒbƒtƒ@ƒrƒ…[
+		//ï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Å’ï¿½oï¿½bï¿½tï¿½@ï¿½rï¿½ï¿½ï¿½[
 		_dx12.Device()->CreateConstantBufferView(&matCBVDesc, matDescHeapH);
 		matDescHeapH.ptr += incSize;
 		matCBVDesc.BufferLocation += materialBuffSize;
@@ -596,25 +1091,25 @@ PMDActor::CreateMaterialAndTextureView() {
 }
 
 
-void 
+void
 PMDActor::Update() {
-	//_angle += 0.001f;
-	_mappedMatrices[0] =  XMMatrixRotationY(_angle);
+	_angle += 0.001f;
+	_mappedMatrices[0] = XMMatrixRotationY(_angle);
 	MotionUpdate();
 }
-void 
+void
 PMDActor::Draw() {
 	_dx12.CommandList()->IASetVertexBuffers(0, 1, &_vbView);
 	_dx12.CommandList()->IASetIndexBuffer(&_ibView);
 
-	ID3D12DescriptorHeap* transheaps[] = {_transformHeap.Get()};
+	ID3D12DescriptorHeap* transheaps[] = { _transformHeap.Get() };
 	_dx12.CommandList()->SetDescriptorHeaps(1, transheaps);
 	_dx12.CommandList()->SetGraphicsRootDescriptorTable(1, _transformHeap->GetGPUDescriptorHandleForHeapStart());
 
 
 
 	ID3D12DescriptorHeap* mdh[] = { _materialHeap.Get() };
-	//ƒ}ƒeƒŠƒAƒ‹
+	//ï¿½}ï¿½eï¿½ï¿½ï¿½Aï¿½ï¿½
 	_dx12.CommandList()->SetDescriptorHeaps(1, mdh);
 
 	auto materialH = _materialHeap->GetGPUDescriptorHandleForHeapStart();
